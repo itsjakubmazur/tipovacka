@@ -436,11 +436,13 @@ def normalize_fight(fight: dict, index: int, total: int, card_segment: str) -> d
     if status == "completed":
         method = RESULT_TYPE_TO_METHOD.get(fight.get("resultType"))
         result_time = parse_end_time(fight.get("time"))
-        # A decision goes the full distance, so it ends at 5:00. OKTAGON's web
-        # labelled the OKTAGON 97 disqualification (1st round, 2:49) as a
-        # decision; if the API ever does the same, grading it as one would
-        # wipe the round and hand the full 3 points to "wins by decision".
-        if method == "DECISION" and _ended_early(result_time):
+        # A decision goes the full distance. OKTAGON's web labelled the
+        # OKTAGON 97 disqualification (1st round, 2:49) as a decision; if the
+        # API ever does the same, grading it as one would wipe the round and
+        # hand the full 3 points to "wins by decision".
+        if method == "DECISION" and _ended_early(
+            result_time, fight.get("numRounds"), fight.get("scheduledRounds")
+        ):
             method = None
         # Only a decision has no round. A finish we have no method for (a
         # disqualification - resultType "DQ" - or anything else OKTAGON adds)
@@ -471,17 +473,28 @@ def normalize_fight(fight: dict, index: int, total: int, card_segment: str) -> d
 
 
 ROUND_SECONDS = 5 * 60
+# Amateur, Stand and Bang, Underground and Cage Game bouts. Nothing in the API
+# states the round length, so it has to be read off the clock.
+SHORT_ROUND_SECONDS = 3 * 60
 
 
-def _ended_early(result_time: str | None) -> bool:
-    """True when the clock stopped before a round ran out. Unknown time = no."""
+def _ended_early(
+    result_time: str | None, last_round: int | None = None, scheduled_rounds: int | None = None
+) -> bool:
+    """True when the clock stopped before a round ran out. Unknown time = no.
+
+    3:00 is a full round where rounds are three minutes long, so it only
+    counts as early when there were still rounds left to fight."""
     if not result_time:
         return False
     minutes, _, seconds = result_time.partition(":")
     try:
-        return int(minutes) * 60 + int(seconds) < ROUND_SECONDS
+        elapsed = int(minutes) * 60 + int(seconds)
     except ValueError:
         return False
+    if elapsed == SHORT_ROUND_SECONDS:
+        return bool(last_round and scheduled_rounds and last_round < scheduled_rounds)
+    return elapsed < ROUND_SECONDS
 
 
 def parse_end_time(value: object) -> str | None:

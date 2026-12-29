@@ -171,6 +171,31 @@ class TestNormalizeFight:
             assert result["method"] == "DECISION"
             assert result["result_round"] is None
 
+    def test_decision_after_three_minute_rounds_stays_decision(self):
+        # OKTAGON 100, Lamačová vs Erdélyiová: amateur bout, 3x3 minutes.
+        result = normalize_fight(
+            self.make_fight(
+                result="FIGHTER_1_WIN", resultType="DEC", numRounds=3, scheduledRounds=3, time="3:00"
+            ),
+            index=0,
+            total=1,
+            card_segment="prelims",
+        )
+        assert result["method"] == "DECISION"
+        assert result["result_round"] is None
+
+    def test_three_minutes_with_rounds_left_is_not_a_decision(self):
+        result = normalize_fight(
+            self.make_fight(
+                result="FIGHTER_1_WIN", resultType="DEC", numRounds=1, scheduledRounds=3, time="3:00"
+            ),
+            index=0,
+            total=1,
+            card_segment="main_card",
+        )
+        assert result["method"] is None
+        assert result["result_round"] == 1
+
     def test_draw_and_no_contest_are_no_contest(self):
         for outcome in ("DRAW", "NO_CONTEST"):
             result = normalize_fight(
