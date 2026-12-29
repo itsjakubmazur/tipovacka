@@ -92,9 +92,14 @@ export default async function EventsPage({
     (a, b) => b - a
   );
   const requested = sezona ? Number(sezona) : NaN;
-  // Defaults to the newest season, the one being tipped - nobody opening
-  // this page is looking for 2016.
-  const season = seasons.includes(requested) ? requested : (seasons[0] ?? now.getFullYear());
+  // Defaults to the current calendar year, not the newest season listed: next
+  // year's galas get announced (and imported as drafts) while this one is
+  // still running. With nothing on this year's calendar yet, fall back to the
+  // latest past season, and only then to a future one.
+  const currentYear = now.getFullYear();
+  const defaultSeason =
+    seasons.find((year) => year <= currentYear) ?? seasons[seasons.length - 1] ?? currentYear;
+  const season = seasons.includes(requested) ? requested : defaultSeason;
   const seasonEvents = (events ?? []).filter((e) => seasonOf(e.event_date) === season);
 
   // Prefetch targets are only the real, tappable cards - never a draft
