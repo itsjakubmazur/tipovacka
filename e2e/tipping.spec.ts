@@ -76,6 +76,27 @@ test("a graded gala leads with the main event, the rest are lines with your tip"
   await expect(party(1)).toBeVisible();
 });
 
+test("the kecárna bubble keeps off the payment QR", async ({ page, context, request }) => {
+  const event = await signIn(context, request, "done");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, `/events/${event}`);
+  const qr = page.getByRole("img", { name: "QR platba" });
+  await expect(qr).toBeVisible();
+  const bubble = page.locator('button[aria-label^="Otevřít kecárnu"]');
+
+  // reaching up is what normally brings the bubble back
+  const scrollUpTo = async (y: number) => {
+    await page.evaluate((to) => window.scrollTo(0, to + 300), y);
+    await page.waitForTimeout(100);
+    await page.evaluate((to) => window.scrollTo(0, to), y);
+  };
+  const qrTop = await qr.evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
+  await scrollUpTo(qrTop - 844 + 160);
+  await expect(bubble).toHaveAttribute("aria-hidden", "true");
+  await scrollUpTo(qrTop + 200);
+  await expect(bubble).toHaveAttribute("aria-hidden", "false");
+});
+
 test("full cards are remembered until folded again", async ({ page, context, request }) => {
   const event = await signIn(context, request, "done");
   await open(page, `/events/${event}`);
