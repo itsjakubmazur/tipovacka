@@ -29,6 +29,37 @@ const MAX_POSTERS = 6;
 /** Phones lay their own buttons over the top and bottom of a story, so the
  * wall of posters takes the top and nothing important sits lower than this. */
 const WALL_HEIGHT = 620;
+const WALL_TILT = -10;
+
+/** The posters are 1920px wide and decoding them is what makes this card slow,
+ * so the wall takes the size next/image already keeps - the original only if
+ * that fails. */
+async function fetchTile(url: string, origin: string): Promise<string | null> {
+  const small = `${origin}/_next/image?url=${encodeURIComponent(url)}&w=640&q=75`;
+  return (await fetchImageDataUri(small)) ?? fetchImageDataUri(url);
+}
+
+/** Whether any of a tile is left in the wall once the wall is tilted: turn its
+ * corners the same way and see if their box still touches the picture. */
+function isInWall(left: number, top: number, width: number, height: number): boolean {
+  const angle = (WALL_TILT * Math.PI) / 180;
+  const turned = [
+    [left, top],
+    [left + width, top],
+    [left, top + height],
+    [left + width, top + height],
+  ].map(([x, y]) => {
+    const dx = x - WIDTH / 2;
+    const dy = y - WALL_HEIGHT / 2;
+    return [
+      WIDTH / 2 + dx * Math.cos(angle) - dy * Math.sin(angle),
+      WALL_HEIGHT / 2 + dx * Math.sin(angle) + dy * Math.cos(angle),
+    ];
+  });
+  const xs = turned.map(([x]) => x);
+  const ys = turned.map(([, y]) => y);
+  return Math.max(...xs) > 0 && Math.min(...xs) < WIDTH && Math.max(...ys) > 0 && Math.min(...ys) < WALL_HEIGHT;
+}
 
 // Season-recap ("Wrapped") share card. Param values come from the share
 // link itself - same friends-app trust model as /share/card.
@@ -63,7 +94,7 @@ export async function GET(request: NextRequest) {
     .filter((url): url is string => url !== null)
     .slice(0, MAX_POSTERS);
   const [loaded, fonts] = await Promise.all([
-    Promise.all(posterUrls.map(fetchImageDataUri)),
+    Promise.all(posterUrls.map((url) => fetchTile(url, request.nextUrl.origin))),
     loadCardFonts(`${season}${nick}${points}${host}${facts.flat().join("")}`),
   ]);
   const posters = loaded.filter((uri): uri is string => uri !== null);
@@ -77,11 +108,10 @@ export async function GET(request: NextRequest) {
   if (posters.length > 0) {
     for (let row = 0; row < 6; row += 1) {
       for (let col = 0; col < 3; col += 1) {
-        tiles.push({
-          src: posters[(row * 2 + col) % posters.length],
-          left: col * (tileWidth + 14) - (row % 2) * 310 - 160,
-          top: row * (tileHeight + 14) - 330,
-        });
+        const left = col * (tileWidth + 14) - (row % 2) * 310 - 160;
+        const top = row * (tileHeight + 14) - 330;
+        if (!isInWall(left, top, tileWidth, tileHeight)) continue;
+        tiles.push({ src: posters[(row * 2 + col) % posters.length], left, top });
       }
     }
   }
@@ -120,7 +150,7 @@ export async function GET(request: NextRequest) {
                 width: WIDTH,
                 height: WALL_HEIGHT,
                 display: "flex",
-                transform: "rotate(-10deg)",
+                transform: `rotate(${WALL_TILT}deg)`,
               }}
             >
               {tiles.map((tile, i) => (
