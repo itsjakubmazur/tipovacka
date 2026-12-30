@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Trophy } from "lucide-react";
-import { getHallOfFameData } from "@/lib/data/leaderboard";
+import { getHallOfFameData, getIsSeasonOver } from "@/lib/data/leaderboard";
 import { RankMedal } from "@/components/leaderboard/rank-medal";
 import { cn } from "@/lib/utils";
 
@@ -26,12 +26,14 @@ export async function HallOfFame() {
   }
 
   const currentSeason = new Date().getFullYear();
+  const currentRunning = !(await getIsSeasonOver(currentSeason));
   const seasons = Array.from(bySeason.keys()).sort((a, b) => b - a);
 
   return (
     <div className="flex flex-col gap-4">
       <p className="text-sm text-neutral-600 dark:text-neutral-400">
-        Nejlepší tipéři každé sezóny. Mistr běžící sezóny je zatím jen průběžný.
+        Nejlepší tipéři každé sezóny.
+        {currentRunning && " Mistr běžící sezóny je zatím jen průběžný."}
       </p>
 
       {seasons.length === 0 && (
@@ -40,7 +42,7 @@ export async function HallOfFame() {
 
       {seasons.map((season) => {
         const podium = bySeason.get(season)!.slice(0, 3);
-        const running = season === currentSeason;
+        const running = season === currentSeason && currentRunning;
         return (
           <div
             key={season}

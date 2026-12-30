@@ -18,7 +18,7 @@ const BLOCK = {
   3: "glass-surface h-9 border",
 } as const;
 
-/** The top three of a finished gala, as an actual podium.
+/** The top three of a finished gala (or a whole finished season), as an actual podium.
  *
  * Drawn in plain markup rather than the shareable PNG: the picture cost a
  * couple of seconds and a 1200x630 block on every visit, and three names in a
@@ -31,12 +31,17 @@ const BLOCK = {
 export function PodiumCard({
   eventLabel,
   places,
-  eventId,
+  detailQuery,
   imageUrl,
+  heading,
+  shareIntro = `Nejlepší tipeři na ${eventLabel}`,
 }: {
   eventLabel: string;
   places: Place[];
-  eventId: string;
+  /** what the tipper links carry, e.g. "eventId=…" or "season=2026" */
+  detailQuery: string;
+  heading?: string;
+  shareIntro?: string;
   imageUrl?: string | null;
 }) {
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -54,7 +59,7 @@ export function PodiumCard({
   const byRank = new Map(places.map((p) => [p.rank, p]));
 
   async function share() {
-    const text = `Nejlepší tipeři na ${eventLabel}: ${places
+    const text = `${shareIntro}: ${places
       .map((p) => `${p.rank}. ${p.nick} (${p.points} b.)`)
       .join(", ")}`;
 
@@ -92,6 +97,7 @@ export function PodiumCard({
 
   return (
     <div className="glass-surface flex flex-col gap-3 rounded-xl border p-4">
+      {heading && <h2 className="text-center text-base font-bold">{heading}</h2>}
       <div className="mx-auto flex w-full max-w-xs items-end gap-2">
         {PODIUM_ORDER.map((rank) => {
           const place = byRank.get(rank);
@@ -104,7 +110,7 @@ export function PodiumCard({
             <Link
               key={rank}
               style={{ animationDelay: delay }}
-              href={`/leaderboard/u/${place.userId}?eventId=${eventId}`}
+              href={`/leaderboard/u/${place.userId}?${detailQuery}`}
               // the podium shouldn't be a dead end - "how did the winner
               // actually tip?" is the thing you want next
               className="animate-podium-step flex min-w-0 flex-1 flex-col items-center gap-1 outline-none focus-visible:ring-2 focus-visible:ring-accent"

@@ -2,7 +2,12 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Landmark, ArrowRight } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
-import { getLeaderboardEvents, getEventLeaderboard, getSeasonLeaderboard } from "@/lib/data/leaderboard";
+import {
+  getLeaderboardEvents,
+  getEventLeaderboard,
+  getIsSeasonOver,
+  getSeasonLeaderboard,
+} from "@/lib/data/leaderboard";
 import { cn } from "@/lib/utils";
 import { GLASS_PILL } from "@/lib/pills";
 import { RealtimeRefresh } from "@/components/realtime-refresh";
@@ -63,6 +68,7 @@ export default async function LeaderboardPage({
 
   let eventRows: EventLeaderboardRow[] = [];
   let seasonRows: SeasonLeaderboardRow[] = [];
+  let seasonOver = false;
   let totalFights = 0;
   // 0 = didn't play this gala, so there's no journey to tell
   let myFinalRank = 0;
@@ -94,7 +100,10 @@ export default async function LeaderboardPage({
     }
     myFinalRank = eventRows.findIndex((r) => r.user_id === currentUserId) + 1;
   } else {
-    seasonRows = await getSeasonLeaderboard(season);
+    [seasonRows, seasonOver] = await Promise.all([
+      getSeasonLeaderboard(season),
+      getIsSeasonOver(season),
+    ]);
   }
 
   return (
@@ -103,6 +112,9 @@ export default async function LeaderboardPage({
       {view === "event" &&
         selectedEvent.status === "completed" &&
         eventRows[0]?.user_id === currentUserId && <Confetti onceKey={`lb-win:${selectedEvent.id}`} />}
+      {view === "season" && seasonOver && seasonRows[0]?.user_id === currentUserId && (
+        <Confetti onceKey={`season-win:${season}`} />
+      )}
       <PageHeading
         eyebrow={
           view === "history"
@@ -207,6 +219,23 @@ export default async function LeaderboardPage({
         <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)] lg:gap-6">
           <aside className="contents lg:col-start-2 lg:row-start-1 lg:block">
             <div className="stagger-in flex flex-col gap-4 lg:sticky lg:top-20">
+              {/* first in the rail, so on a phone the ceremony comes before
+                  the scoring legend rather than under it */}
+              {view === "season" && seasonOver && seasonRows.length > 0 && (
+                <PodiumCard
+                  key={`season-podium-${season}`}
+                  heading={`Šampion sezóny ${season}`}
+                  eventLabel={`SEZÓNA ${season}`}
+                  shareIntro={`Nejlepší tipéři sezóny ${season}`}
+                  detailQuery={`season=${season}`}
+                  places={seasonRows.slice(0, 3).map((row, i) => ({
+                    rank: i + 1,
+                    userId: row.user_id,
+                    nick: row.nickname ?? "Bez přezdívky",
+                    points: row.points,
+                  }))}
+                />
+              )}
               <Link
                 href="/pravidla#body"
                 className={cn(GLASS_PILL, "flex items-center justify-between px-4 py-2.5 text-sm font-semibold")}
@@ -244,7 +273,7 @@ export default async function LeaderboardPage({
                     nick: row.nickname ?? "Bez přezdívky",
                     points: row.points,
                   }))}
-                  eventId={selectedEvent.id}
+                  detailQuery={`eventId=${selectedEvent.id}`}
                   imageUrl={selectedEvent.image_url}
                 />
               )}

@@ -2,11 +2,12 @@
 
 import Image from "next/image";
 import { useEffect, useState } from "react";
-import { Share2, Swords, Ghost, MessageCircle, Award, Flame } from "lucide-react";
+import { Share2, Swords, Ghost, MessageCircle, Award, Flame, Crown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { GeneratedCardImage } from "@/components/leaderboard/generated-card-image";
 import type { Scene } from "@/lib/wrapped-scenes";
 import { usePrefersReducedMotion } from "@/lib/use-reduced-motion";
+import { Confetti } from "@/components/confetti";
 import { cn } from "@/lib/utils";
 
 /** One full-screen scene. Everything inside `.stagger-in` arrives in
@@ -206,7 +207,7 @@ export function WrappedScene({ scene }: { scene: Scene }) {
           </p>
           <p className="max-w-sm text-base text-white/70">
             {scene.wins > scene.losses
-              ? "Sezónu jsi vyhrál ty. Zatím."
+              ? "Vzájemný souboj je letos tvůj."
               : scene.wins < scene.losses
                 ? "Tenhle rok měl navrch. Příště."
                 : "Naprostá remíza. To se musí rozseknout."}
@@ -260,6 +261,31 @@ export function WrappedScene({ scene }: { scene: Scene }) {
               </span>
             ))}
           </div>
+        </Frame>
+      );
+
+    case "champion":
+      return (
+        <Frame>
+          {scene.isMe && <Confetti onceKey={`season-win-wrapped:${scene.season}`} />}
+          <Eyebrow>Šampion sezóny {scene.season}</Eyebrow>
+          <Crown className="size-14 text-accent" />
+          <h2 className="wrapped-display max-w-full break-words text-6xl leading-[1.25] tracking-tight text-accent sm:text-7xl">
+            {scene.nickname}
+          </h2>
+          <p className="text-2xl font-bold tabular-nums">{scene.points} b.</p>
+          {scene.isMe && (
+            <p className="max-w-sm text-lg text-white/80">Jsi to ty. Gratulujeme k titulu!</p>
+          )}
+          {scene.runnersUp.length > 0 && (
+            <div className="flex flex-col gap-1 pt-2 text-base text-white/60">
+              {scene.runnersUp.map((row, i) => (
+                <p key={i} className="tabular-nums">
+                  {i + 2}. {row.nickname} · {row.points} b.
+                </p>
+              ))}
+            </div>
+          )}
         </Frame>
       );
 

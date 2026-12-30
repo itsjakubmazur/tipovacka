@@ -54,6 +54,9 @@ Does eight things, in order:
    and everyone who didn't gets a "here's how everyone else did" push,
    both mentioning when the next gala is and that its card opens
    PUBLISH_DAYS_BEFORE days before it starts.
+14. send_season_champion_notifications - at 15:00 Prague time the day after
+   the season's last gala (an hour after its follow-up), announces the
+   season's champion to everyone, each with their own final rank.
 """
 
 import os
@@ -105,6 +108,13 @@ PUBLISH_HOUR_PRAGUE = 9
 SEASON_WRAP_MONTH = 12
 SEASON_WRAP_DAY = 15
 SEASON_WRAP_HOUR_PRAGUE = 18
+# Season champion: an hour after the last gala's follow-up. If the cron was
+# down at that moment it still goes out later, but never at night and never
+# more than a week late.
+SEASON_CHAMPION_HOUR_PRAGUE = 15
+SEASON_CHAMPION_QUIET_BEFORE = 9
+SEASON_CHAMPION_QUIET_FROM = 21
+SEASON_CHAMPION_WINDOW = timedelta(days=7)
 
 # weekday() -> Czech "in <day>" with the right preposition (v/ve)
 CZECH_DAY_PREPOSITIONAL = {
@@ -1067,6 +1077,116 @@ def send_season_wrap_warning(db: SupabaseClient, now: datetime) -> None:
         print(f"Season wrap warning odeslán pro sezónu {season} ({total} hráčů).")
 
 
+def _finished_season(events: list[dict], now: datetime) -> tuple[int, dict] | None:
+    """(season, its last gala) once that gala is completed, else None.
+
+    The last gala has to be a December one - otherwise any quiet stretch
+    between two galas would crown a champion mid-season - and a draft still
+    to come this year keeps the season open. Kept in step with isSeasonOver
+    in src/lib/season-over.ts. UTC year, same as season_leaderboard."""
+    dated = [
+        (_parse_dt(e["event_date"]).astimezone(timezone.utc), e) for e in events if e["event_date"]
+    ]
+    past = [d for d, _ in dated if d <= now]
+    if not past:
+        return None
+    season = max(past).year
+    last_date, last = max(((d, e) for d, e in dated if d.year == season), key=lambda x: x[0])
+    if last["status"] != "completed" or last_date.month != 12:
+        return None
+    return season, last
+
+
+def send_season_champion_notifications(db: SupabaseClient, now: datetime) -> None:
+    """Once per season, at 15:00 Prague time the day after its last gala:
+    who won, and where each tipper finished."""
+    events = db.select(
+        "events", {"is_archive": "eq.false", "select": "id,status,event_date"}
+    )
+    finished = _finished_season(events, now)
+    if not finished:
+        return
+    season, last_event = finished
+
+    due = _followup_at(_parse_dt(last_event["event_date"])).replace(
+        hour=SEASON_CHAMPION_HOUR_PRAGUE
+    )
+    local_hour = now.astimezone(PRAGUE_TZ).hour
+    if not due <= now < due + SEASON_CHAMPION_WINDOW:
+        return
+    if not SEASON_CHAMPION_QUIET_BEFORE <= local_hour < SEASON_CHAMPION_QUIET_FROM:
+        return
+
+    already = db.select(
+        "season_notifications",
+        {"season": f"eq.{season}", "kind": "eq.champion", "select": "season"},
+    )
+    if already:
+        return
+
+    # The full tiebreak chain the leaderboard page uses - ordering by points
+    # alone could announce someone else than the board shows.
+    rows = db.select(
+        "season_leaderboard",
+        {
+            "season": f"eq.{season}",
+            "select": "user_id,nickname,points",
+            "order": (
+                "points.desc,fights_correct_winner.desc,perfect_cards.desc,"
+                "earliest_prediction_at.asc.nullslast"
+            ),
+        },
+    )
+    if not rows:
+        return
+
+    with log_run("cron_season_champion"):
+        subscribers = {r["user_id"] for r in db.select("push_subscriptions", {"select": "user_id"})}
+        # Claimed before sending: a crash halfway must not announce the
+        # champion again on every following tick.
+        db.insert("season_notifications", [{"season": season, "kind": "champion"}])
+
+        champion = rows[0]
+        champion_name = champion["nickname"] or "Bez přezdívky"
+        total = len(rows)
+        rank_by_user = {row["user_id"]: i + 1 for i, row in enumerate(rows)}
+        board_url = f"/leaderboard?view=season&eventId={last_event['id']}"
+        title = f"🏆 Sezónu {season} vyhrává {champion_name}"
+
+        for user_id in subscribers:
+            rank = rank_by_user.get(user_id)
+            if rank == 1:
+                message = (
+                    f"🏆 Sezóna {season} je tvoje!",
+                    f"Gratulujeme k titulu! Máš {champion['points']} b. a 1. místo z {total}.",
+                    board_url,
+                )
+            elif rank:
+                message = (
+                    title,
+                    f"Ty končíš {rank}. z {total} ({rows[rank - 1]['points']} b.). "
+                    "Mrkni na svou sezónu v číslech.",
+                    # explicit season: plain /wrapped means the current year
+                    f"/wrapped?season={season}",
+                )
+            else:
+                message = (title, "Mrkni na konečné pořadí sezóny.", board_url)
+            try:
+                send_to_user(db, user_id, *message)
+            except Exception as exc:  # noqa: BLE001 - one bad device must not stop the rest
+                print(f"Vyhlášení sezóny se nepodařilo poslat uživateli {user_id}: {exc}")
+
+        log_push(
+            db,
+            kind="season_champion",
+            title=title,
+            body="Vyhlášení sezóny a konečné umístění (každému vlastní).",
+            recipients=len(subscribers),
+            event_id=last_event["id"],
+        )
+        print(f"Vyhlášení sezóny {season} odesláno, vítěz: {champion_name}.")
+
+
 def _alert_all_admins(db: SupabaseClient, title: str, body: str, url: str) -> None:
     admins = db.select(
         "profiles",
@@ -1142,6 +1262,7 @@ def main() -> None:
     send_payout_settled_notifications(db, now)
     send_followup_notifications(db, now)
     send_season_wrap_warning(db, now)
+    send_season_champion_notifications(db, now)
 
 
 if __name__ == "__main__":

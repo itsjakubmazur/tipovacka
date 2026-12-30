@@ -1,5 +1,6 @@
 import { unstable_cache } from "next/cache";
 import { createCachedClient } from "@/lib/supabase/cached";
+import { isSeasonOver, type SeasonEventStatus } from "@/lib/season-over";
 import { METHOD_LABELS } from "@/lib/method-labels";
 import type { Method } from "@/lib/types";
 
@@ -185,6 +186,25 @@ export function getSeasonLeaderboard(season: number) {
     ["season-leaderboard", String(season)],
     { tags: ["leaderboard-global"], revalidate: SAFETY_NET_SECONDS }
   )();
+}
+
+const getSeasonEventStatuses = unstable_cache(
+  async (): Promise<SeasonEventStatus[]> => {
+    const supabase = createCachedClient();
+    // Drafts included: a gala still to come keeps the season open.
+    const { data } = await supabase
+      .from("events")
+      .select("event_date, status")
+      .eq("is_archive", false);
+    return data ?? [];
+  },
+  ["season-event-statuses"],
+  { tags: ["leaderboard-global"], revalidate: SAFETY_NET_SECONDS }
+);
+
+/** Whether a season has its final champion - see isSeasonOver for the rule. */
+export async function getIsSeasonOver(season: number): Promise<boolean> {
+  return isSeasonOver(season, await getSeasonEventStatuses());
 }
 
 type HallOfFameRow = {

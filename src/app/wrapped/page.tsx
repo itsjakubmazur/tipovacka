@@ -3,6 +3,7 @@ import { Anton } from "next/font/google";
 import { redirect } from "next/navigation";
 import { BackLink } from "@/components/ui/back-link";
 import { createClient } from "@/lib/supabase/server";
+import { getIsSeasonOver, getSeasonLeaderboard } from "@/lib/data/leaderboard";
 import { loadSeasonStats, seasonBadges } from "@/lib/season-stats";
 import { tipperArchetype } from "@/lib/tipper-archetype";
 import { buildScenes } from "@/lib/wrapped-scenes";
@@ -80,7 +81,33 @@ export default async function WrappedPage({
     query.append("poster", poster);
   }
 
-  const scenes = buildScenes(stats, archetype, nickname, badges, `/share/wrapped?${query}`);
+  const [seasonOver, standings] = await Promise.all([
+    getIsSeasonOver(season),
+    getSeasonLeaderboard(season),
+  ]);
+  const [winner, ...rest] = standings;
+  const champion =
+    seasonOver && winner
+      ? {
+          season,
+          nickname: winner.nickname ?? "Bez přezdívky",
+          points: winner.points,
+          isMe: winner.user_id === user.id,
+          runnersUp: rest.slice(0, 2).map((row) => ({
+            nickname: row.nickname ?? "Bez přezdívky",
+            points: row.points,
+          })),
+        }
+      : null;
+
+  const scenes = buildScenes(
+    stats,
+    archetype,
+    nickname,
+    badges,
+    `/share/wrapped?${query}`,
+    champion
+  );
   const posters = stats.nights
     .map((night) => night.event.imageUrl)
     .filter((url): url is string => Boolean(url));

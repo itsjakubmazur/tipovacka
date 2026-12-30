@@ -50,6 +50,14 @@ export type Scene =
     }
   | { kind: "badges"; badges: Badge[] }
   | {
+      kind: "champion";
+      season: number;
+      nickname: string;
+      points: number;
+      isMe: boolean;
+      runnersUp: { nickname: string; points: number }[];
+    }
+  | {
       kind: "finale";
       season: number;
       nickname: string;
@@ -83,7 +91,9 @@ export function buildScenes(
   archetype: Archetype,
   nickname: string,
   badges: Badge[],
-  shareUrl: string
+  shareUrl: string,
+  /** only once the season is decided - null keeps the scene out */
+  champion: Omit<Extract<Scene, { kind: "champion" }>, "kind"> | null = null
 ): Scene[] {
   const scenes: Scene[] = [];
   const posters = stats.nights
@@ -292,6 +302,10 @@ export function buildScenes(
 
   if (badges.length > 0) {
     scenes.push({ kind: "badges", badges });
+  }
+
+  if (champion) {
+    scenes.push({ kind: "champion", ...champion });
   }
 
   scenes.push({
