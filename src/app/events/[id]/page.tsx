@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getEventShared } from "@/lib/data/event-detail";
 import { getCardExtras } from "@/lib/data/card-extras";
 import { VIEW_MODE_COOKIE } from "@/lib/view-mode";
+import { CARD_VIEW_COOKIE } from "@/lib/card-view";
 import { PosterTransition } from "@/components/events/poster-transition";
 import { SegmentJump } from "@/components/predictions/segment-jump";
 import { PersonalizedEventData } from "@/components/events/personalized-event-data";
@@ -194,6 +195,7 @@ export default async function EventDetailPage({
           cardExtras={cardExtras}
           locked={locked}
           viewModeCookie={cookieStore.get(VIEW_MODE_COOKIE)?.value}
+          fullCards={cookieStore.get(CARD_VIEW_COOKIE)?.value === "full"}
         />
       </Suspense>
     </div>

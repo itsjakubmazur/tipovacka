@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { extraTagsForTable } from "./revalidate-tags";
 import { isPublicPath } from "./auth-paths";
-import { pointsLabel, scoreBreakdown } from "./score-breakdown";
+import { pointsLabel, scoreBreakdown, tipParts } from "./score-breakdown";
 import type { Fight, Prediction } from "./types";
 
 const fight = {
@@ -34,6 +34,27 @@ describe("scoreBreakdown", () => {
       points: 3,
     } satisfies Prediction;
     expect(scoreBreakdown(fight, prediction)).toBe("Vítěz, způsob i kolo");
+  });
+});
+
+describe("tipParts", () => {
+  const tip = (over: Partial<Prediction>): Prediction => ({
+    fight_id: "f1", predicted_winner_id: "a", predicted_method: "KO/TKO", predicted_round: 2, points: 1, ...over,
+  });
+  const marks = (f: Fight, p: Prediction) => tipParts(f, p).map(({ text, ok }) => [text, ok]);
+
+  it("marks each part on its own", () => {
+    expect(marks(fight, tip({ predicted_round: 1 }))).toEqual([["Novak", true], ["KO/TKO", true], ["1. kolo", false]]);
+  });
+  it("counts nothing when the winner is wrong", () => {
+    expect(marks(fight, tip({ predicted_winner_id: "b", points: 0 }))).toEqual([["Svoboda", false], ["KO/TKO", false], ["2. kolo", false]]);
+  });
+  it("treats a decision as one part", () => {
+    const decision = { ...fight, method: "DECISION", result_round: null } as Fight;
+    expect(marks(decision, tip({ predicted_method: "DECISION", predicted_round: null }))).toEqual([["Novak", true], ["na body", true]]);
+  });
+  it("marks nothing before grading", () => {
+    expect(marks(fight, tip({ points: null })).every(([, ok]) => ok === null)).toBe(true);
   });
 });
 

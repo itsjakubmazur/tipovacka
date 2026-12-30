@@ -1,4 +1,5 @@
 import { METHOD_LABELS } from "@/lib/method-labels";
+import { splitName } from "@/lib/fighter-name";
 import type { Fight, Prediction } from "@/lib/types";
 
 /** What a tip's points are actually for.
@@ -49,4 +50,28 @@ export function pointsLabel(points: number | null | undefined, isBold?: boolean)
   if (points == null) return "—";
   if (points <= 0) return "0 b.";
   return isBold ? `+${points * 2} b. (×2)` : `+${points} b.`;
+}
+
+/** The tip itself in words, each part marked with whether it landed. `null`
+ * means not graded yet. Same rules as above: miss the winner and nothing
+ * counts. A decision has no round, so it is a single part. */
+export function tipParts(fight: Fight, prediction: Prediction): { text: string; ok: boolean | null }[] {
+  const picked = [fight.fighter_a, fight.fighter_b].find((f) => f.id === prediction.predicted_winner_id);
+  const graded = prediction.points != null;
+  const winnerOk = prediction.predicted_winner_id === fight.winner_fighter_id;
+  const mark = (ok: boolean) => (graded ? winnerOk && ok : null);
+  const parts = [
+    { text: picked ? splitName(picked.name).last : "?", ok: mark(true) },
+    {
+      text: prediction.predicted_method === "DECISION" ? "na body" : METHOD_LABELS[prediction.predicted_method],
+      ok: mark(prediction.predicted_method === fight.method),
+    },
+  ];
+  if (prediction.predicted_round != null) {
+    parts.push({
+      text: `${prediction.predicted_round}. kolo`,
+      ok: mark(fight.method !== "DECISION" && prediction.predicted_round === fight.result_round),
+    });
+  }
+  return parts;
 }

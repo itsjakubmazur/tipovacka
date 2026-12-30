@@ -12,6 +12,7 @@ import { WhoHasntTipped } from "@/components/events/who-hasnt-tipped";
 import { WatchParty } from "@/components/events/watch-party";
 import { TipsReveal } from "@/components/events/tips-reveal";
 import { MyDuel } from "@/components/duels/my-duel";
+import { CardViewProvider, CardViewToggle } from "@/components/predictions/card-view";
 import { FightSlot } from "@/components/predictions/fight-slot";
 import { getBelt } from "@/lib/data/rivalry";
 import { FastTipOverlay } from "@/components/predictions/fast-tip-overlay";
@@ -39,6 +40,7 @@ export async function PersonalizedEventData({
   cardExtras,
   locked,
   viewModeCookie,
+  fullCards,
 }: {
   eventId: string;
   userId: string;
@@ -49,6 +51,8 @@ export async function PersonalizedEventData({
   cardExtras: CardExtras;
   locked: boolean;
   viewModeCookie: string | undefined;
+  /** this device asked for full cards instead of lines on graded galas */
+  fullCards: boolean;
 }) {
   const supabase = await createClient();
 
@@ -139,6 +143,13 @@ export async function PersonalizedEventData({
       },
       { rows: [], lastSegment: null }
     );
+
+  // the running order ends with the main event, so it leads the list; the flag
+  // can be missing when the original main event fell off the card
+  const graded = event.status === "completed";
+  const headlinerId = graded
+    ? (fightsWithHeaders.find(({ fight }) => fight.is_main_event) ?? fightsWithHeaders[0])?.fight.id
+    : undefined;
 
   const picksByFight = new Map<string, Map<string, string[]>>();
   for (const p of allPredictions) {
@@ -337,6 +348,7 @@ export async function PersonalizedEventData({
           {/* From xl the card pairs up - the column is wide enough that a
               single stack of fight cards would just be a lot of empty space
               either side of the fighter names. */}
+          <CardViewProvider initialFull={graded && fullCards}>
           <div id="fights" className={cn("flex flex-col xl:grid xl:grid-cols-2 xl:items-start", event.status === "completed" ? "gap-3" : "gap-5")}>
             {fightsWithHeaders.map(({ fight, showSegmentHeader }, cardIndex) => {
               const names = picksByFight.get(fight.id);
@@ -345,19 +357,27 @@ export async function PersonalizedEventData({
               const total = fighterANames.length + fighterBNames.length;
               return (
                 <Fragment key={fight.id}>
-                  {showSegmentHeader && (
-                    <h2
-                      id={`segment-${fight.card_segment!}`}
-                      className="-mb-1 scroll-mt-[calc(env(safe-area-inset-top)+7rem)] display-type text-3xl leading-tight xl:col-span-2"
-                    >
-                      {CARD_SEGMENT_LABELS[fight.card_segment!]}
-                    </h2>
+                  {(showSegmentHeader || (graded && cardIndex === 0)) && (
+                    <div className="-mb-1 flex items-center gap-3 xl:col-span-2">
+                      {showSegmentHeader && (
+                        <h2
+                          id={`segment-${fight.card_segment!}`}
+                          className="scroll-mt-[calc(env(safe-area-inset-top)+7rem)] display-type text-3xl leading-tight"
+                        >
+                          {CARD_SEGMENT_LABELS[fight.card_segment!]}
+                        </h2>
+                      )}
+                      {graded && cardIndex === 0 && fightsWithHeaders.length > 1 && <CardViewToggle />}
+                    </div>
                   )}
-                  <div id={`fight-${fight.id}`} className="scroll-mt-16 xl:min-w-0">
+                  <div
+                    id={`fight-${fight.id}`}
+                    className={cn("scroll-mt-16 xl:min-w-0", fight.id === headlinerId && "xl:col-span-2")}
+                  >
                     <FightSlot
                       fight={fight}
-                      points={predictionByFight.get(fight.id)?.points ?? null}
-                      pickedId={predictionByFight.get(fight.id)?.predicted_winner_id ?? null}
+                      headliner={fight.id === headlinerId}
+                      prediction={predictionByFight.get(fight.id) ?? null}
                       isBold={boldFightId === fight.id}
                       untipped={event.is_archive ? "never" : "missed"}
                     >
@@ -380,6 +400,7 @@ export async function PersonalizedEventData({
               );
             })}
           </div>
+          </CardViewProvider>
 
           {/* FOTN is a bonus meta-pick on top of the fights, so it sits after
               the card - you can't sensibly crown the best fight before you've
