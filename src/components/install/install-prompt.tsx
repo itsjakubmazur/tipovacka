@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import Image from "next/image";
+import { usePathname } from "next/navigation";
 import { X, Share, MoreVertical, MonitorDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Reveal } from "@/components/ui/reveal";
@@ -51,6 +52,7 @@ export function InstallPrompt() {
   const [deferred, setDeferred] = useState<BeforeInstallPromptEvent | null>(null);
   const [visible, setVisible] = useState(false);
   const [stepsOpen, setStepsOpen] = useState(false);
+  const pathname = usePathname();
   // false on the server and through hydration, true after - there is no
   // document to portal into until then
   const mounted = useSyncExternalStore(
@@ -111,12 +113,13 @@ export function InstallPrompt() {
     else dismiss();
   }
 
-  if (!mounted || !guide) return null;
+  // In the kecárna the bottom of the screen is where you write.
+  if (!mounted || !guide || pathname === "/kecarna") return null;
 
   return createPortal(
     <div
       className={cn(
-        "pointer-events-none fixed inset-x-0 bottom-0 z-50 flex justify-center px-3",
+        "pointer-events-none fixed inset-x-0 bottom-0 z-[45] flex justify-center px-3",
         // clears the bottom nav on a phone
         "pb-[calc(env(safe-area-inset-bottom)+5.5rem)] md:pb-6"
       )}

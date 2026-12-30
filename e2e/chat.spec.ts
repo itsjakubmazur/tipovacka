@@ -72,3 +72,14 @@ test("the bar counts new messages until you read them, and a gala opens the same
   await page.getByRole("button", { name: "Zavřít" }).last().click();
   await expect(link).not.toContainText("nových zpráv");
 });
+
+test("the install card stays off the line you write into", async ({ page, context, request }) => {
+  await signIn(context, request, "open");
+  await page.goto("/events");
+  const card = page.getByRole("dialog", { name: "Přidat tipovačku na plochu" });
+  await expect(card).toBeVisible({ timeout: 10_000 });
+  await page.goto("/kecarna");
+  await expect(page.getByRole("textbox", { name: "Zpráva" })).toBeVisible();
+  await page.waitForTimeout(3_500);
+  await expect(card).toHaveCount(0);
+});

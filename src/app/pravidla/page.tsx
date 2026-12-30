@@ -150,13 +150,12 @@ export default function RulesPage() {
 
       <Card id="souboje" icon={<Swords className="size-5" />} title="Souboje jeden na jednoho">
         <p>
-          Na každý galavečer dostaneš <strong>jednoho soupeře</strong>. Losuje se mezi těmi, kdo tipovali
-          aspoň na jednom z posledních tří galavečerů, a tak, abyste se co nejmíň opakovali.
+          Na každý galavečer dostaneš <strong>jednoho soupeře</strong>. Losuje se hned po uzávěrce
+          mezi těmi, kdo natipovali, a tak, abyste se co nejmíň opakovali.
         </p>
         <p>
-          Kdo dá víc bodů, bere do tabulky soubojů <strong>2 body</strong>, za remízu je bod pro oba. Kdo
-          nenatipuje, prohrává. Při lichém počtu hraje jeden proti průměru celé party, stejně jako
-          nováček, který se losu nestihl zúčastnit.
+          Kdo dá víc bodů, bere do tabulky soubojů <strong>2 body</strong>, za remízu je bod pro oba. Při
+          lichém počtu hraje jeden proti průměru celé party.
         </p>
         <p>Souboje mají vlastní tabulku a do sezónního pořadí se nepočítají.</p>
       </Card>

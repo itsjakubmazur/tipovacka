@@ -4,8 +4,8 @@
  * Neither is stored. Both are replayed from the finished boards every time, so
  * a corrected result corrects the belt and the duel table along with it, and
  * there is nothing to keep in step. For that to work the draw must never move
- * once made: it depends only on galas that were already finished before it,
- * and on a shuffle seeded by the gala's own id. */
+ * once made: it depends only on who had sent tips by the deadline, on earlier
+ * draws, and on a shuffle seeded by the gala's own id. */
 
 export type GalaResult = {
   id: string;
@@ -13,6 +13,9 @@ export type GalaResult = {
   /** ISO */
   date: string;
   completed: boolean;
+  /** Everyone who sent a tip; null until the deadline. Not the same as the
+   * board, which drops whoever tipped only a fight that was called off. */
+  tippers: string[] | null;
   /** best first, tiebreaks already applied */
   board: { userId: string; points: number }[];
 };
@@ -80,19 +83,16 @@ function sorted(galas: GalaResult[]): GalaResult[] {
 /** b is null when the player was left over: they face the party's average. */
 export type Pairing = { a: string; b: string | null };
 
-export type DuelOutcome = "a" | "b" | "draw" | "void";
+export type DuelOutcome = "a" | "b" | "draw";
 
 export type Duel = Pairing & {
   galaId: string;
-  /** null = did not tip */
-  pointsA: number | null;
-  pointsB: number | null;
+  pointsA: number;
+  pointsB: number;
   /** null while the gala is still to be graded */
   outcome: DuelOutcome | null;
 };
 
-/** How many galas back someone can have last tipped and still be drawn. */
-export const POOL_GALAS = 3;
 const SHUFFLES = 300;
 
 function hash(text: string): number {
@@ -142,65 +142,32 @@ export function drawPairs(players: string[], seed: string, met: Map<string, numb
   return best;
 }
 
-function outcomeOf(a: number | null, b: number | null): DuelOutcome {
-  if (a === null && b === null) return "void";
-  if (b === null) return "a";
-  if (a === null) return "b";
-  return a === b ? "draw" : a > b ? "a" : "b";
-}
-
 /** Every duel drawn so far, gala by gala.
  *
- * A gala is drawn only once all earlier ones are finished, because who is in
- * the hat depends on them. Whoever tips without having been drawn (a newcomer,
- * someone back after a long break) faces the average, so nobody is left out. */
+ * Drawn at the deadline from those who tipped, so nobody is left waiting for
+ * an opponent who never turned up. */
 export function playDuels(galas: GalaResult[]): Duel[] {
-  const all = sorted(galas);
   const met = new Map<string, number>();
   const duels: Duel[] = [];
-
-  for (let i = 0; i < all.length; i++) {
-    const gala = all[i];
-    if (seasonOf(gala.date) <= FIRST_SEASON) continue;
-    if (all.slice(0, i).some((g) => !g.completed)) break;
-
-    const recent = all.slice(Math.max(0, i - POOL_GALAS), i);
-    const drawn = drawPairs(
-      recent.flatMap((g) => g.board.map((row) => row.userId)),
-      gala.id,
-      met
-    );
-    const inDraw = new Set(drawn.flatMap((p) => [p.a, p.b]));
-    const pairs = [
-      ...drawn,
-      ...(gala.completed ? gala.board : [])
-        .filter((row) => !inDraw.has(row.userId))
-        .map((row): Pairing => ({ a: row.userId, b: null })),
-    ];
-
+  for (const gala of duelGalas(galas)) {
+    if (!gala.tippers) continue;
     const points = new Map(gala.board.map((row) => [row.userId, row.points]));
     const average = averagePoints(gala.board);
-    for (const pair of pairs) {
-      met.set(pairKey(pair.a, pair.b), (met.get(pairKey(pair.a, pair.b)) ?? 0) + 1);
-      const pointsA = points.get(pair.a) ?? null;
-      const pointsB = pair.b === null ? average : points.get(pair.b) ?? null;
-      // nobody can lose to an average they never showed up against
-      const absent = pair.b === null && pointsA === null;
-      duels.push({
-        ...pair,
-        galaId: gala.id,
-        pointsA,
-        pointsB,
-        outcome: !gala.completed ? null : absent ? "void" : outcomeOf(pointsA, pointsB),
-      });
+    for (const pair of drawPairs(gala.tippers, gala.id, met)) {
+      const key = pairKey(pair.a, pair.b);
+      met.set(key, (met.get(key) ?? 0) + 1);
+      const pointsA = points.get(pair.a) ?? 0;
+      const pointsB = pair.b === null ? average : points.get(pair.b) ?? 0;
+      const outcome = pointsA === pointsB ? "draw" : pointsA > pointsB ? "a" : "b";
+      duels.push({ ...pair, galaId: gala.id, pointsA, pointsB, outcome: gala.completed ? outcome : null });
     }
   }
   return duels;
 }
 
 /** The party's average, rounded to whole points like every other score. */
-export function averagePoints(board: { points: number }[]): number | null {
-  if (board.length === 0) return null;
+export function averagePoints(board: { points: number }[]): number {
+  if (board.length === 0) return 0;
   return Math.round(board.reduce((sum, row) => sum + row.points, 0) / board.length);
 }
 
@@ -226,10 +193,8 @@ export function duelTable(duels: Duel[]): DuelRecord[] {
     table.set(userId, row);
   };
   for (const duel of duels) {
-    if (!duel.outcome || duel.outcome === "void") continue;
-    // a no-show gives away the duel, not a heap of difference
-    const diff =
-      duel.pointsA === null || duel.pointsB === null ? 0 : duel.pointsA - duel.pointsB;
+    if (!duel.outcome) continue;
+    const diff = duel.pointsA - duel.pointsB;
     add(duel.a, duel.outcome === "a" ? "wins" : duel.outcome === "draw" ? "draws" : "losses", diff);
     if (duel.b !== null) {
       add(duel.b, duel.outcome === "b" ? "wins" : duel.outcome === "draw" ? "draws" : "losses", -diff);

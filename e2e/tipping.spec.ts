@@ -71,9 +71,16 @@ test("finished fights are one line each and open on tap", async ({ page, context
   await expect(firstFight(page).getByText("Jak tipovala parta").filter({ visible: true })).toBeVisible();
 });
 
-test("the duel, its table and the belt are on show", async ({ page, context, request }) => {
-  const event = await signIn(context, request, "open");
+test("the duel is drawn at the deadline, its table and the belt are on show", async ({ page, context, request }) => {
+  let event = await signIn(context, request, "open");
   await open(page, `/events/${event}`);
+  await expect(firstFight(page)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Tvůj souboj" })).toHaveCount(0);
+  await page.goto("/leaderboard?view=duels");
+  await expect(page.getByText("Souboje se teprve rozlosují")).toBeVisible();
+
+  event = await signIn(context, request, "live");
+  await page.goto(`/events/${event}`);
   await expect(page.getByRole("heading", { name: "Tvůj souboj" })).toBeVisible();
   await page.goto("/leaderboard?view=duels");
   await expect(page.getByRole("heading", { name: "Tabulka soubojů" })).toBeVisible();

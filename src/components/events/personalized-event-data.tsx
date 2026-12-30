@@ -266,7 +266,7 @@ export async function PersonalizedEventData({
                 }
               />
             )}
-            {!event.is_archive && <MyDuel eventId={eventId} userId={userId} live={locked && event.status !== "completed"} />}
+            {!event.is_archive && <MyDuel eventId={eventId} userId={userId} />}
             {/* Hned pod odpočtem, protože <aside> je na mobilu `contents` -
                 celý tenhle sloupec je tam nad fight cardou, takže je
                 sledovačka první věc pod časomírou a ne až kdesi dole. */}
