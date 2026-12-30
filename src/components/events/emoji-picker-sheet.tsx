@@ -49,10 +49,10 @@ export function EmojiPickerSheet({
       className="fixed inset-0 z-[60] flex flex-col justify-end lg:items-center lg:justify-center lg:p-6"
       onClick={onClose}
     >
-      <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" />
+      <div className="absolute inset-0 bg-black/50" />
       <div
         onClick={(e) => e.stopPropagation()}
-        className="glass-panel border relative flex max-h-[75vh] flex-col rounded-t-2xl border-t lg:w-full lg:max-w-sm lg:rounded-2xl lg:border"
+        className="mat-panel border relative flex max-h-[75vh] flex-col rounded-t-2xl border-t lg:w-full lg:max-w-sm lg:rounded-2xl lg:border"
       >
         <div className="flex items-center justify-between border-b border-black/5 px-4 py-3 dark:border-white/10">
           <p className="text-sm font-semibold">Vyber reakci</p>
@@ -60,7 +60,7 @@ export function EmojiPickerSheet({
             type="button"
             onClick={onClose}
             aria-label="Zavřít"
-            className="rounded-full p-1.5 text-neutral-400 transition-colors hover:bg-neutral-100 hover:text-neutral-700 dark:hover:bg-neutral-800 dark:hover:text-neutral-200"
+            className="rounded-full p-1.5 text-neutral-500 dark:text-neutral-400 transition-colors hover:bg-neutral-100 hover:text-neutral-700 dark:hover:bg-neutral-800 dark:hover:text-neutral-200"
           >
             <X className="size-4" />
           </button>

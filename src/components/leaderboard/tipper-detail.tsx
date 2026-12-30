@@ -13,7 +13,10 @@ import {
   Target,
   Trophy,
 } from "lucide-react";
+import { getPlayedSeason } from "@/lib/data/leaderboard";
 import { createClient } from "@/lib/supabase/server";
+import { BeltMark } from "@/components/belt/belt-art";
+import { getBelt, getDuelSeason } from "@/lib/data/rivalry";
 import { TipBreakdownCard } from "@/components/predictions/tip-breakdown-card";
 import { ShareResultCard } from "@/components/leaderboard/share-result-button";
 import { cn } from "@/lib/utils";
@@ -156,15 +159,15 @@ export async function TipperDetail({
       <>
         <div>
           {!inModal && <BackLink href="/leaderboard">Zpět na žebříček</BackLink>}
-          <h1 className="mt-1 text-xl font-bold">{profile.nickname ?? "Bez přezdívky"}</h1>
+          <h1 className="display-type mt-1 text-5xl leading-tight">{profile.nickname ?? "Bez přezdívky"}</h1>
           <p className="text-sm text-neutral-600 dark:text-neutral-400">
             {event.number ? `OKTAGON ${event.number}` : event.name}
-            {event.subtitle && <span className="text-yellow-600 dark:text-accent"> · {event.subtitle}</span>}
+            {event.subtitle && <span className="text-yellow-700 dark:text-accent"> · {event.subtitle}</span>}
           </p>
         </div>
 
         {!locked ? (
-          <p className="glass-surface rounded-xl border p-4 text-neutral-600 dark:text-neutral-400">
+          <p className="mat-surface rounded-xl border p-4 text-neutral-600 dark:text-neutral-400">
             Tipy se zobrazí až po uzávěrce galavečera.
           </p>
         ) : (
@@ -181,10 +184,10 @@ export async function TipperDetail({
               />
             )}
             {(bonusFight || actualFotnFight) && (
-              <div className="glass-surface rounded-xl border p-4 text-sm">
+              <div className="mat-surface rounded-xl border p-4 text-sm">
                 <p className="flex items-center gap-1.5 font-semibold">
-                  <Target className="size-4 text-yellow-600 dark:text-accent" />
-                  Bonus tip: Fight of the Night
+                  <Target className="size-4 text-yellow-700 dark:text-accent" />
+                  Zápas večera
                 </p>
                 {bonusFight && (
                   <p className="text-neutral-600 dark:text-neutral-400">
@@ -201,9 +204,9 @@ export async function TipperDetail({
                 )}
                 {actualFotnFight && (
                   <p className="mt-1 flex items-center gap-1.5 text-xs font-medium">
-                    <Trophy className="size-3.5 text-yellow-600 dark:text-accent" />
-                    Skutečný Fight of the Night:{" "}
-                    <span className="text-yellow-600 dark:text-accent">
+                    <Trophy className="size-3.5 text-yellow-700 dark:text-accent" />
+                    Vyhlášený:{" "}
+                    <span className="text-yellow-700 dark:text-accent">
                       {(actualFotnFight as unknown as Fight).fighter_a.name} vs{" "}
                       {(actualFotnFight as unknown as Fight).fighter_b.name}
                     </span>
@@ -225,7 +228,7 @@ export async function TipperDetail({
             </div>
             {(fights ?? []).some((f) => (f as unknown as Fight).status === "cancelled") && (
               <div className="flex flex-col gap-3">
-                <h2 className="text-sm font-bold uppercase tracking-wide text-neutral-500 dark:text-neutral-400">
+                <h2 className="text-sm font-bold text-neutral-600 dark:text-neutral-400">
                   Zrušené zápasy
                 </h2>
                 {(fights ?? [])
@@ -246,12 +249,17 @@ export async function TipperDetail({
     );
   }
 
-  const season = rawSeason ? Number(rawSeason) : new Date().getFullYear();
+  const season = rawSeason ? Number(rawSeason) : await getPlayedSeason();
 
   // Every number below comes from the shared season engine - Wrapped reads
   // the same one, so the two screens can no longer disagree about the same
   // season.
-  const stats = await loadSeasonStats(supabase, userId, season);
+  const [stats, belt, duelSeason] = await Promise.all([
+    loadSeasonStats(supabase, userId, season),
+    getBelt().catch(() => null),
+    getDuelSeason(season).catch(() => null),
+  ]);
+  const duelRow = duelSeason?.table.find((row) => row.userId === userId);
   const {
     accuracy,
     favoriteStats,
@@ -266,7 +274,7 @@ export async function TipperDetail({
   } = stats;
   const nightByEvent = new Map(stats.nights.map((night) => [night.event.id, night]));
 
-  const badgeIconClass = "size-3.5 text-yellow-600 dark:text-accent";
+  const badgeIconClass = "size-3.5 text-yellow-700 dark:text-accent";
   const BADGE_ICONS: Record<string, React.ReactNode> = {
     king: <Crown className={badgeIconClass} />,
     perfect: <Trophy className={badgeIconClass} />,
@@ -289,9 +297,13 @@ export async function TipperDetail({
     <>
       <div>
         {!inModal && <BackLink href="/leaderboard">Zpět na žebříček</BackLink>}
-        <h1 className="mt-1 text-xl font-bold lg:text-3xl">{profile.nickname ?? "Bez přezdívky"}</h1>
+        <h1 className="display-type mt-1 flex items-center gap-2 text-4xl leading-tight">
+          <span className="min-w-0 break-words">{profile.nickname ?? "Bez přezdívky"}</span>
+          {belt?.holderId === userId && <BeltMark />}
+        </h1>
         <p className="text-sm text-neutral-600 dark:text-neutral-400">
           Sezóna {season} · celkem {totalPoints} b.
+          {duelRow && ` · souboje ${duelRow.wins}–${duelRow.draws}–${duelRow.losses}`}
         </p>
       </div>
 
@@ -300,7 +312,7 @@ export async function TipperDetail({
           {badges.map((badge) => (
             <span
               key={badge.label}
-              className="flex items-center gap-1.5 rounded-full glass-accent-soft border px-3 py-1 text-xs font-medium"
+              className="flex items-center gap-1.5 rounded-full mat-accent-soft border px-3 py-1 text-xs font-medium"
             >
               {badge.icon}
               {badge.label}
@@ -310,28 +322,28 @@ export async function TipperDetail({
       )}
 
       {totalGraded > 0 && (
-        <div className="glass-surface flex flex-col gap-2 rounded-xl border p-4">
-          <p className="text-sm font-semibold">Statistiky sezóny</p>
+        <div className="mat-surface flex flex-col gap-2 rounded-xl border p-4">
+          <h2 className="display-type text-2xl leading-tight">Statistiky sezóny</h2>
 
           <div className="grid grid-cols-2 gap-2">
-            <div className="rounded-xl border border-black/5 bg-black/[0.02] p-3 dark:border-white/10 dark:bg-white/[0.03]">
-              <p className="text-2xl font-bold tabular-nums text-yellow-600 dark:text-accent">{accuracy}%</p>
-              <p className="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">
+            <div className="bg-raised p-3">
+              <p className="display-type text-4xl leading-tight tabular-nums text-yellow-700 dark:text-accent">{accuracy}%</p>
+              <p className="mt-0.5 text-xs text-neutral-600 dark:text-neutral-400">
                 Úspěšnost · {hits}/{totalGraded}
               </p>
             </div>
-            <div className="rounded-xl border border-black/5 bg-black/[0.02] p-3 dark:border-white/10 dark:bg-white/[0.03]">
-              <p className="flex items-center gap-1.5 text-2xl font-bold tabular-nums">
+            <div className="bg-raised p-3">
+              <p className="flex items-center gap-1.5 display-type text-4xl leading-tight tabular-nums">
                 {streak >= 2 ? (
                   <>
-                    <Flame className="size-5 text-yellow-600 dark:text-accent" />
+                    <Flame className="size-5 text-yellow-700 dark:text-accent" />
                     {streak}
                   </>
                 ) : (
-                  <span className="text-neutral-400">—</span>
+                  <span className="text-neutral-500 dark:text-neutral-400">—</span>
                 )}
               </p>
-              <p className="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">
+              <p className="mt-0.5 text-xs text-neutral-600 dark:text-neutral-400">
                 {streak >= 2 ? "Trefených v řadě" : "Bez série"}
               </p>
             </div>
@@ -385,27 +397,21 @@ export async function TipperDetail({
             return (
               <div className="flex flex-col gap-3">
                 {groups.map((group) => (
-                  <div key={group.heading} className="flex flex-col gap-1.5">
-                    <p className="text-xs font-medium uppercase tracking-wide text-neutral-500 dark:text-neutral-400">
-                      {group.heading}
-                    </p>
-                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                  <section key={group.heading}>
+                    <h3 className="text-sm font-semibold">{group.heading}</h3>
+                    <ul>
                       {group.tiles.map((t) => (
-                        <div
-                          key={t.label}
-                          className="rounded-lg border border-black/5 bg-black/[0.02] p-2.5 dark:border-white/10 dark:bg-white/[0.03]"
-                        >
-                          <p className="text-sm font-semibold tabular-nums">
+                        <li key={t.label} className="relative flex min-h-11 items-center justify-between gap-3 border-b border-line px-2 text-sm">
+                          <span aria-hidden className="absolute inset-y-0 left-0 bg-raised" style={{ width: `${t.pct ?? 0}%` }} />
+                          <span className="relative">{t.label}</span>
+                          <span className="relative tabular-nums text-neutral-600 dark:text-neutral-300">
                             {t.value}
-                            {t.pct != null && (
-                              <span className="ml-1 text-xs font-normal text-neutral-400">{t.pct}%</span>
-                            )}
-                          </p>
-                          <p className="text-[11px] text-neutral-500 dark:text-neutral-400">{t.label}</p>
-                        </div>
+                            {t.pct != null && <strong className="display-type ml-3 text-xl text-foreground">{t.pct} %</strong>}
+                          </span>
+                        </li>
                       ))}
-                    </div>
-                  </div>
+                    </ul>
+                  </section>
                 ))}
               </div>
             );
@@ -414,12 +420,12 @@ export async function TipperDetail({
       )}
 
       {stats.events.length === 0 && (
-        <p className="glass-surface rounded-xl border p-4 text-neutral-600 dark:text-neutral-400">
+        <p className="mat-surface rounded-xl border p-4 text-neutral-600 dark:text-neutral-400">
           Zatím žádné tipy v této sezóně.
         </p>
       )}
 
-      <div className="flex flex-col gap-2">
+      <div className={cn(stats.events.length > 0 && "mat-surface overflow-hidden")}>
         {stats.events.map((event) => {
           const night = nightByEvent.get(event.id);
           return (
@@ -427,23 +433,23 @@ export async function TipperDetail({
               key={event.id}
               href={`/leaderboard/u/${userId}?eventId=${event.id}`}
               className={cn(
-                "glass-surface glass-surface-interactive flex items-center justify-between rounded-xl border p-3"
+                "flex min-h-14 items-center justify-between gap-3 border-b border-line px-4 py-2 transition-colors last:border-b-0 hover:bg-raised"
               )}
             >
               <span className="flex min-w-0 flex-col">
                 <span className="flex items-center gap-1.5 font-semibold">
                   {event.label}
                   {night?.perfectCard && (
-                    <Trophy className="size-4 shrink-0 text-yellow-600 dark:text-accent" />
+                    <Trophy className="size-4 shrink-0 text-yellow-700 dark:text-accent" />
                   )}
                 </span>
                 {event.subtitle && (
-                  <span className="truncate text-xs text-neutral-500 dark:text-neutral-400">{event.subtitle}</span>
+                  <span className="truncate text-xs text-neutral-600 dark:text-neutral-400">{event.subtitle}</span>
                 )}
               </span>
-              <span className="flex items-center gap-3 text-sm text-neutral-500 dark:text-neutral-300">
+              <span className="flex items-center gap-3 text-sm text-neutral-600 dark:text-neutral-300">
                 {night ? `po ${night.fightsScored} z ${night.fightsCompleted} zápasů` : "bez tipů"}
-                <span className="text-lg font-bold text-black dark:text-white">{night?.points ?? 0}</span>
+                <span className="display-type text-3xl leading-tight tabular-nums text-foreground">{night?.points ?? 0}</span>
               </span>
             </Link>
           );

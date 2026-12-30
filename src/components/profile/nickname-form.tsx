@@ -55,7 +55,7 @@ export function NicknameForm({
     <Section title="Přezdívka">
       <form
         onSubmit={handleSubmit}
-        className="glass-surface flex flex-col gap-3 rounded-xl border p-4"
+        className="mat-surface flex flex-col gap-3 rounded-xl border p-4"
       >
         <div className="flex max-w-sm flex-col gap-1.5">
           <Label htmlFor="nickname">Přezdívka</Label>

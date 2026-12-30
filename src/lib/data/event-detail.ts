@@ -25,23 +25,12 @@ export type EventRow = {
   watch_party_note: string | null;
 };
 
-export type CommentRow = {
-  id: string;
-  user_id: string | null;
-  body: string;
-  created_at: string;
-  isSystem: boolean;
-  gifUrl: string | null;
-  nickname: string;
-  reactions: { id: string; user_id: string; emoji: string }[];
-};
-
 export type FinalStandingRow = { user_id: string; nickname: string | null; points: number };
 
 export type ConsensusPick = { fight_id: string; predicted_winner_id: string; profiles: { nickname: string } | null };
 
 /** Everything about a gala that's identical for every viewer: the event
- * row, the fight card, comments, final standings (once graded) and
+ * row, the fight card, final standings (once graded) and
  * everyone's picks (once locked, for the consensus badges). Deliberately
  * excludes anything scoped to the logged-in user - see PersonalizedEventData
  * in the page component for that half. */
@@ -61,14 +50,14 @@ export function getEventShared(eventId: string) {
         .single();
 
       if (!event) {
-        return { event: null as EventRow | null, fights: [] as Fight[], comments: [] as CommentRow[], finalStandings: [] as FinalStandingRow[], allPredictions: [] as ConsensusPick[] };
+        return { event: null as EventRow | null, fights: [] as Fight[], finalStandings: [] as FinalStandingRow[], allPredictions: [] as ConsensusPick[] };
       }
 
       const locked =
         event.status === "completed" ||
         (event.lock_at ? new Date(event.lock_at) <= new Date() : false);
 
-      const [{ data: fights }, { data: rawComments }, { data: allPredictions }, { data: finalStandings }] =
+      const [{ data: fights }, { data: allPredictions }, { data: finalStandings }] =
         await Promise.all([
           supabase
             .from("fights")
@@ -81,14 +70,6 @@ export function getEventShared(eventId: string) {
             )
             .eq("event_id", eventId)
             .order("card_order", { ascending: false }),
-          supabase
-            .from("event_comments")
-            .select(
-              "id, user_id, body, created_at, is_system, gif_url, profiles(nickname), event_comment_reactions(id, user_id, emoji)"
-            )
-            .eq("event_id", eventId)
-            .order("created_at", { ascending: false })
-            .limit(100),
           locked
             ? supabase
                 .from("predictions")
@@ -107,32 +88,9 @@ export function getEventShared(eventId: string) {
             : Promise.resolve({ data: null as FinalStandingRow[] | null }),
         ]);
 
-      const comments: CommentRow[] = (
-        (rawComments ?? []) as unknown as {
-          id: string;
-          user_id: string | null;
-          body: string;
-          created_at: string;
-          is_system: boolean;
-          gif_url: string | null;
-          profiles: { nickname: string } | null;
-          event_comment_reactions: { id: string; user_id: string; emoji: string }[];
-        }[]
-      ).map((c) => ({
-        id: c.id,
-        user_id: c.user_id,
-        body: c.body,
-        created_at: c.created_at,
-        isSystem: c.is_system,
-        gifUrl: c.gif_url,
-        nickname: c.profiles?.nickname ?? "Bez přezdívky",
-        reactions: c.event_comment_reactions,
-      }));
-
       return {
         event: event as EventRow,
         fights: (fights ?? []) as unknown as Fight[],
-        comments,
         finalStandings: finalStandings ?? [],
         allPredictions: (allPredictions ?? []) as unknown as ConsensusPick[],
       };

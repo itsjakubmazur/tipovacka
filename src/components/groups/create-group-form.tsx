@@ -32,7 +32,7 @@ export function CreateGroupForm() {
 
   return (
     <Section title="Vytvořit skupinu">
-    <form onSubmit={handleSubmit} className="glass-surface flex flex-col gap-3 rounded-xl border p-4">
+    <form onSubmit={handleSubmit} className="mat-surface flex flex-col gap-3 rounded-xl border p-4">
       <Input
         placeholder="Název skupiny"
         value={name}

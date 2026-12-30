@@ -1,0 +1,95 @@
+import { expect, test, type Page } from "@playwright/test";
+import { MOCK, signIn } from "./session";
+
+// Everything a signed-in tipper does on a gala, against e2e/mock/supabase.mjs.
+// Look things up by role or as visible: while a page streams in, React keeps a
+// second, hidden copy of a section in the document for a few milliseconds.
+
+/** The belt ceremony greets a new device once; get it out of the way. */
+async function open(page: Page, path: string) {
+  await page.goto(path);
+  await page.addLocatorHandler(page.getByRole("button", { name: "Pokračovat" }), (button) => button.click());
+}
+
+const firstFight = (page: Page) => page.locator("[id^=fight-]").first();
+
+async function tipFirstFight(page: Page) {
+  const card = firstFight(page);
+  await card.getByRole("button", { name: /^Tipnout/ }).first().click();
+  await card.getByRole("button", { name: "KO/TKO" }).click();
+  await card.getByRole("button", { name: "2. kolo" }).click();
+  return card;
+}
+
+const expectTipped = async (page: Page) => {
+  const card = firstFight(page);
+  await expect(card.getByRole("button", { name: /^Tipnout/ }).first()).toHaveAttribute("aria-pressed", "true");
+  await expect(card.getByRole("button", { name: "KO/TKO" })).toHaveAttribute("aria-pressed", "true");
+  await expect(card.getByRole("button", { name: "2. kolo" })).toHaveAttribute("aria-pressed", "true");
+};
+
+test("a tip saves and survives a reload", async ({ page, context, request }) => {
+  const event = await signIn(context, request, "open");
+  await open(page, `/events/${event}`);
+  const card = await tipFirstFight(page);
+  await expect(card.getByText("Uloženo.")).toBeVisible();
+  await page.reload();
+  await expectTipped(page);
+});
+
+test("a tip made without signal waits in the phone and sends itself", async ({ page, context, request }) => {
+  const event = await signIn(context, request, "open");
+  await open(page, `/events/${event}`);
+  await expect(firstFight(page).getByRole("button", { name: /^Tipnout/ }).first()).toBeVisible();
+
+  await request.post(`${MOCK}/__fail`, { data: { on: true } });
+  const card = await tipFirstFight(page);
+  await expect(card.getByText("Bez signálu, tip čeká v telefonu.")).toBeVisible();
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("tip-queue") ?? "[]").length)).toBe(1);
+
+  await request.post(`${MOCK}/__fail`, { data: { on: false } });
+  await page.evaluate(() => window.dispatchEvent(new Event("online")));
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("tip-queue") ?? "[]").length)).toBe(0);
+  await page.reload();
+  await expectTipped(page);
+});
+
+test("after the lock nothing can be picked", async ({ page, context, request }) => {
+  const event = await signIn(context, request, "live");
+  await open(page, `/events/${event}`);
+  await expect(page.getByRole("button", { name: "Karty na stůl: kdo na koho tipl" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Tipnout/ })).toHaveCount(0);
+});
+
+test("finished fights are one line each and open on tap", async ({ page, context, request }) => {
+  const event = await signIn(context, request, "done");
+  await open(page, `/events/${event}`);
+  const row = firstFight(page).getByRole("button").first();
+  await expect(row).toHaveAttribute("aria-expanded", "false");
+  await row.click();
+  await expect(row).toHaveAttribute("aria-expanded", "true");
+  await expect(firstFight(page).getByText("Jak tipovala parta").filter({ visible: true })).toBeVisible();
+});
+
+test("the duel, its table and the belt are on show", async ({ page, context, request }) => {
+  const event = await signIn(context, request, "open");
+  await open(page, `/events/${event}`);
+  await expect(page.getByRole("heading", { name: "Tvůj souboj" })).toBeVisible();
+  await page.goto("/leaderboard?view=duels");
+  await expect(page.getByRole("heading", { name: "Tabulka soubojů" })).toBeVisible();
+  await page.goto("/leaderboard?view=history");
+  await expect(page.getByText("Pás drží").filter({ visible: true })).toBeVisible();
+});
+
+test("no signed-in page crashes or scrolls sideways", async ({ page, context, request }) => {
+  const event = await signIn(context, request, "done");
+  await page.setViewportSize({ width: 360, height: 780 });
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(`${page.url()}: ${error.message}`));
+  for (const path of ["/events", `/events/${event}`, "/leaderboard", "/leaderboard?view=season", "/fighters", "/groups", "/pravidla", "/profile", "/admin"]) {
+    await open(page, path);
+    await expect(page.locator("h1").first()).toBeAttached();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), path).toBeLessThanOrEqual(0);
+  }
+  expect(errors).toEqual([]);
+});

@@ -96,7 +96,7 @@ export function AddFightForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="glass-surface flex flex-col gap-3 rounded-xl border p-4">
+    <form onSubmit={handleSubmit} className="mat-surface flex flex-col gap-3 rounded-xl border p-4">
       <p className="text-sm font-semibold">Přidat zápas</p>
       <datalist id="fighter-names">
         {fighters.map((f) => (
@@ -130,7 +130,7 @@ export function AddFightForm({
             id="weight_class"
             value={weightClass}
             onChange={(e) => setWeightClass(e.target.value)}
-            className="h-10 glass-field rounded-md border px-3 text-sm"
+            className="h-10 mat-field rounded-md border px-3 text-sm"
           >
             {WEIGHT_CLASSES.map((w) => (
               <option key={w} value={w}>

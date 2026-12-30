@@ -75,19 +75,19 @@ export function InviteCodeCard() {
   }
 
   return (
-    <div className="glass-surface flex flex-col gap-3 rounded-xl border p-4">
+    <div className="mat-surface flex flex-col gap-3 rounded-xl border p-4">
       <p className="flex items-center gap-1.5 text-sm font-semibold">
-        <KeyRound className="size-4 text-yellow-600 dark:text-accent" />
+        <KeyRound className="size-4 text-yellow-700 dark:text-accent" />
         Zvací kód pro registraci
       </p>
-      <p className="text-xs text-neutral-500 dark:text-neutral-400">
+      <p className="text-xs text-neutral-600 dark:text-neutral-400">
         Bez tohoto kódu se nikdo nový nezaregistruje. Když se prokecne, prostě ho tady změň —
         stávajících účtů se to nijak nedotkne.
       </p>
 
       {!editing ? (
         <div className="flex flex-wrap items-center gap-2">
-          <span className="glass-field rounded-md border px-3 py-1.5 font-mono text-sm">
+          <span className="mat-field rounded-md border px-3 py-1.5 font-mono text-sm">
             {code ?? "…"}
           </span>
           <Button type="button" variant="accent" size="sm" onClick={shareInvite} disabled={!code}>

@@ -36,9 +36,6 @@ jobs:
 
   e2e:
     runs-on: ubuntu-latest
-    env:
-      NEXT_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co
-      NEXT_PUBLIC_SUPABASE_ANON_KEY: placeholder-anon-key
     steps:
       - uses: actions/checkout@v4
 
@@ -54,11 +51,11 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       - name: Build
-        run: npm run build
+        run: npm run e2e:build
 
-      # webServer in playwright.config.ts boots `npm run start` with the
-      # placeholder Supabase env and waits for /login before the suite.
-      - name: Run smoke tests
+      # playwright.config.ts starts the app and a fake Supabase (e2e/mock), so
+      # signed-in tipping is covered without a real database.
+      - name: Run end-to-end tests
         run: npm run e2e
 
   scraper-tests:

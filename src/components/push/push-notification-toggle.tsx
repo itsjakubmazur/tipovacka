@@ -1,19 +1,22 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { Bell, BellOff } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { subscribeToPush, isIos, isStandalone } from "@/lib/push";
 import { Section } from "@/components/ui/section-heading";
 
+const noSubscribe = () => () => {};
+const canPush = () => "serviceWorker" in navigator && "PushManager" in window;
+const mustInstall = () => isIos() && !isStandalone();
+
 export function PushNotificationToggle({ userId }: { userId: string }) {
   const supabase = createClient();
 
-  const [supported] = useState(
-    () => typeof window !== "undefined" && "serviceWorker" in navigator && "PushManager" in window
-  );
-  const [needsInstall] = useState(() => isIos() && !isStandalone());
+  // Only the browser knows these; the server renders without the section.
+  const supported = useSyncExternalStore(noSubscribe, canPush, () => false);
+  const needsInstall = useSyncExternalStore(noSubscribe, mustInstall, () => false);
   const [subscribed, setSubscribed] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -65,7 +68,7 @@ export function PushNotificationToggle({ userId }: { userId: string }) {
   if (needsInstall) {
     return (
       <Section title="Upozornění na blížící se uzávěrku">
-      <div className="glass-surface flex flex-col gap-2 rounded-xl border p-4">
+      <div className="mat-surface flex flex-col gap-2 rounded-xl border p-4">
         <p className="text-sm text-neutral-600 dark:text-neutral-400">
           Na iPhonu/iPadu fungují upozornění jen po instalaci na plochu - postupuj podle návodu výš a pak se vrať sem.
         </p>
@@ -76,7 +79,7 @@ export function PushNotificationToggle({ userId }: { userId: string }) {
 
   return (
     <Section title="Upozornění na blížící se uzávěrku">
-    <div className="glass-surface flex flex-col gap-2 rounded-xl border p-4">
+    <div className="mat-surface flex flex-col gap-2 rounded-xl border p-4">
       <p className="text-sm text-neutral-600 dark:text-neutral-400">
         Dáme ti vědět, když se blíží uzávěrka a ještě nemáš dotipováno.
       </p>

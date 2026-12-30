@@ -71,9 +71,9 @@ export async function WatchParty({
   if (completed) {
     const summary = summarize(rows);
     return (
-      <div className="flex flex-col gap-1 rounded-xl glass-surface border p-3.5">
+      <div className="flex flex-col gap-1 rounded-xl mat-surface border p-3.5">
         <p className="flex items-center gap-1.5 text-sm font-semibold">
-          <Beer className="size-4 text-yellow-600 dark:text-accent" />
+          <Beer className="size-4 text-yellow-700 dark:text-accent" />
           Sledovačka
         </p>
         <p className="text-sm">{headline(summary, userId, true)}</p>

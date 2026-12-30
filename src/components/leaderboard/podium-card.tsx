@@ -2,21 +2,13 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Share2, Crown } from "lucide-react";
+import { Share2 } from "lucide-react";
+import { BeltArt } from "@/components/belt/belt-art";
 import { Button } from "@/components/ui/button";
 import { GeneratedCardImage } from "@/components/leaderboard/generated-card-image";
 import { cn } from "@/lib/utils";
 
 type Place = { rank: number; userId: string; nick: string; points: number };
-
-// classic podium arrangement: runner-up left, winner centre, third right
-const PODIUM_ORDER = [2, 1, 3];
-
-const BLOCK = {
-  1: "glass-accent h-16",
-  2: "glass-surface h-12 border",
-  3: "glass-surface h-9 border",
-} as const;
 
 /** The top three of a finished gala (or a whole finished season), as an actual podium.
  *
@@ -96,39 +88,38 @@ export function PodiumCard({
   }
 
   return (
-    <div className="glass-surface flex flex-col gap-3 rounded-xl border p-4">
-      {heading && <h2 className="text-center text-base font-bold">{heading}</h2>}
-      <div className="mx-auto flex w-full max-w-xs items-end gap-2">
-        {PODIUM_ORDER.map((rank) => {
+    <div className="flex flex-col gap-1.5">
+      {heading && <h2 className="display-type mb-1 text-2xl leading-tight">{heading}</h2>}
+      {/* The winner gets the poster, the other two share the line under it. */}
+      <div className="grid grid-cols-2 gap-1.5">
+        {[1, 2, 3].map((rank) => {
           const place = byRank.get(rank);
           if (!place) return null;
-          // Staggered by placing, not by position on screen: the winner's step
-          // arrives first, then second, then third. (Keying off the DOM index
-          // would follow the 2-1-3 layout order instead.)
-          const delay = `${(rank - 1) * 260}ms`;
+          const first = rank === 1;
           return (
             <Link
               key={rank}
-              style={{ animationDelay: delay }}
+              // arrives third, second, first
+              style={{ animationDelay: `${(3 - rank) * 180}ms` }}
               href={`/leaderboard/u/${place.userId}?${detailQuery}`}
-              // the podium shouldn't be a dead end - "how did the winner
-              // actually tip?" is the thing you want next
-              className="animate-podium-step flex min-w-0 flex-1 flex-col items-center gap-1 outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              className={cn(
+                "cut animate-podium-step flex min-w-0 flex-col justify-between outline-none focus-visible:underline",
+                first ? "col-span-2 gap-6 bg-accent p-5 text-black" : "gap-3 bg-surface p-4 [--c:12px]"
+              )}
             >
-              {rank === 1 && <Crown className="size-4 shrink-0 text-yellow-600 dark:text-accent" />}
-              <span className="w-full truncate text-center text-xs font-semibold underline-offset-2 hover:underline" title={place.nick}>
-                {place.nick}
+              <span className={cn("flex items-start justify-between gap-3", first ? "text-base font-semibold" : "text-sm text-neutral-600 dark:text-neutral-400")}>
+                <span>{first ? "Vítěz" : `${rank}. místo`}</span>
+                {first && <BeltArt className="-mr-1 -mt-1 w-28" />}
               </span>
-              <div
-                style={{ animationDelay: delay }}
-                className={cn(
-                  "animate-podium-rise flex w-full flex-col items-center justify-center rounded-t-lg",
-                  BLOCK[rank as 1 | 2 | 3]
-                )}
-              >
-                <span className="text-base font-bold leading-none tabular-nums">{place.points}</span>
-                <span className="mt-0.5 text-[10px] font-semibold opacity-70">{rank}.</span>
-              </div>
+              <span className="flex items-end justify-between gap-3">
+                <span
+                  className={cn("display-type min-w-0 truncate leading-[1.1]", first ? "text-5xl" : "text-2xl")}
+                  title={place.nick}
+                >
+                  {place.nick}
+                </span>
+                <span className={cn("display-type shrink-0 tabular-nums leading-[1.1]", first ? "text-5xl" : "text-2xl")}>{place.points}</span>
+              </span>
             </Link>
           );
         })}

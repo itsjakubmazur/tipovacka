@@ -50,10 +50,10 @@ export default async function ClientErrorsPage() {
   }[];
 
   return (
-    <div className="stagger-in flex flex-col gap-4 px-4 py-8">
+    <div className="flex flex-col gap-4 px-4 py-8">
       <div>
         <BackLink href="/admin">Zpět do adminu</BackLink>
-        <h1 className="mt-1 text-xl font-bold lg:text-3xl">Chyby v prohlížečích</h1>
+        <h1 className="mt-1 display-type text-5xl leading-tight">Chyby v prohlížečích</h1>
         <p className="text-sm text-neutral-600 dark:text-neutral-400">
           Neodchycené chyby z appky tipérů, posledních 100.
         </p>
@@ -67,11 +67,11 @@ export default async function ClientErrorsPage() {
         {rows.map((row) => (
           <details
             key={row.id}
-            className="glass-surface rounded-xl border p-3 text-sm"
+            className="mat-surface rounded-xl border p-3 text-sm"
           >
             <summary className="cursor-pointer select-none">
               <span className="font-medium text-red-700 dark:text-red-400">{row.message}</span>
-              <span className="ml-2 text-xs text-neutral-500 dark:text-neutral-400">
+              <span className="ml-2 text-xs text-neutral-600 dark:text-neutral-400">
                 {formatTime(row.created_at)} · {row.profiles?.nickname ?? "?"} · {row.url}
               </span>
             </summary>
@@ -81,7 +81,7 @@ export default async function ClientErrorsPage() {
               </pre>
             )}
             {row.user_agent && (
-              <p className="mt-2 text-xs text-neutral-400 dark:text-neutral-500">{row.user_agent}</p>
+              <p className="mt-2 text-xs text-neutral-600 dark:text-neutral-400">{row.user_agent}</p>
             )}
           </details>
         ))}

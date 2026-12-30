@@ -114,15 +114,15 @@ export function StrikeComparison({
             {/* mirrored on purpose: the bold count hugs the label on both
                 sides, so the eye compares the two numbers across one word
                 instead of across the whole row */}
-            <dd className="text-right text-[11px] tabular-nums text-neutral-500 dark:text-neutral-400">
+            <dd className="text-right text-xs tabular-nums text-neutral-600 dark:text-neutral-400">
               {Math.round(share(a, area) * 100)} %
             </dd>
             <dd className="text-right text-sm font-bold tabular-nums">{a[area] ?? 0}</dd>
-            <dt className="text-center text-[10px] uppercase tracking-wide text-neutral-500 dark:text-neutral-400">
+            <dt className="text-center text-xs text-neutral-600 dark:text-neutral-400">
               {areaLabel(area)}
             </dt>
             <dd className="text-left text-sm font-bold tabular-nums">{b[area] ?? 0}</dd>
-            <dd className="text-left text-[11px] tabular-nums text-neutral-500 dark:text-neutral-400">
+            <dd className="text-left text-xs tabular-nums text-neutral-600 dark:text-neutral-400">
               {Math.round(share(b, area) * 100)} %
             </dd>
           </Fragment>
@@ -153,11 +153,11 @@ export function StrikeMap({
       <dl className="grid min-w-0 grid-cols-[auto_auto_auto] items-baseline gap-x-2 gap-y-2.5">
         {STRIKE_AREAS.map((area) => (
           <Fragment key={area}>
-            <dt className="text-[10px] uppercase tracking-wide text-neutral-500 dark:text-neutral-400">
+            <dt className="text-xs text-neutral-600 dark:text-neutral-400">
               {areaLabel(area)}
             </dt>
             <dd className="text-right text-sm font-bold tabular-nums">{targets[area] ?? 0}</dd>
-            <dd className="text-right text-[11px] tabular-nums text-neutral-500 dark:text-neutral-400">
+            <dd className="text-right text-xs tabular-nums text-neutral-600 dark:text-neutral-400">
               {Math.round(share(targets, area) * 100)} %
             </dd>
           </Fragment>

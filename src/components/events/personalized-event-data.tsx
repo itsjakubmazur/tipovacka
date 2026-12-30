@@ -10,27 +10,30 @@ import { EventPayoutPool } from "@/components/events/event-payout-pool";
 import { FightNightLive } from "@/components/events/fight-night-live";
 import { WhoHasntTipped } from "@/components/events/who-hasnt-tipped";
 import { WatchParty } from "@/components/events/watch-party";
-import { BraveryReveal } from "@/components/events/bravery-reveal";
+import { TipsReveal } from "@/components/events/tips-reveal";
+import { MyDuel } from "@/components/duels/my-duel";
+import { FightSlot } from "@/components/predictions/fight-slot";
+import { getBelt } from "@/lib/data/rivalry";
 import { FastTipOverlay } from "@/components/predictions/fast-tip-overlay";
 import { TipActionBar } from "@/components/predictions/tip-action-bar";
 import { BoldPickIntro } from "@/components/predictions/bold-pick-intro";
 import { Confetti } from "@/components/confetti";
+import { cn } from "@/lib/utils";
 import { CARD_SEGMENT_LABELS } from "@/lib/card-segments";
 import type { Fight, Prediction } from "@/lib/types";
-import type { EventRow, CommentRow, FinalStandingRow, ConsensusPick } from "@/lib/data/event-detail";
+import type { EventRow, FinalStandingRow, ConsensusPick } from "@/lib/data/event-detail";
 import type { CardExtras } from "@/lib/data/card-extras";
 
 /** Everything about this gala that's specific to the logged-in viewer: their
  * own predictions, bold pick, FOTN pick, rank, admin flags - fetched fresh on
  * every request (no cache), while the shared shell around it (poster, fight
- * card data, comments) is served from getEventShared()'s cache. Streamed in
+ * card data) is served from getEventShared()'s cache. Streamed in
  * via Suspense so the shell paints immediately. */
 export async function PersonalizedEventData({
   eventId,
   userId,
   event,
   fights,
-  comments,
   finalStandings,
   allPredictions,
   cardExtras,
@@ -41,7 +44,6 @@ export async function PersonalizedEventData({
   userId: string;
   event: EventRow;
   fights: Fight[];
-  comments: CommentRow[];
   finalStandings: FinalStandingRow[];
   allPredictions: ConsensusPick[];
   cardExtras: CardExtras;
@@ -56,6 +58,8 @@ export async function PersonalizedEventData({
     { data: boldPick },
     { data: myLeaderboardRow },
     { data: predictions },
+    { data: everyBold },
+    belt,
   ] = await Promise.all([
     supabase.from("profiles").select("is_admin, is_superadmin, nickname").eq("id", userId).single(),
     supabase
@@ -78,6 +82,11 @@ export async function PersonalizedEventData({
       .select("fight_id, predicted_winner_id, predicted_method, predicted_round, points, updated_at, fights!inner(event_id)")
       .eq("fights.event_id", eventId)
       .eq("user_id", userId),
+    // RLS opens other people's jistotky at the lock, not a minute sooner
+    locked && !event.is_archive
+      ? supabase.from("bold_picks").select("fight_id, profiles(nickname)").eq("event_id", eventId)
+      : Promise.resolve({ data: null }),
+    getBelt(),
   ]);
 
   const isAdmin = profile?.is_admin ?? false;
@@ -140,6 +149,24 @@ export async function PersonalizedEventData({
     picksByFight.set(p.fight_id, names);
   }
 
+  const boldKeys = new Set(
+    ((everyBold ?? []) as unknown as { fight_id: string; profiles: { nickname: string | null } | null }[]).map(
+      (b) => `${b.fight_id}|${b.profiles?.nickname ?? "Bez přezdívky"}`
+    )
+  );
+  const revealed = fights
+    .filter((f) => f.status !== "cancelled" && picksByFight.has(f.id))
+    .sort((a, b) => a.card_order - b.card_order)
+    .map((f) => {
+      const side = (fighterId: string) =>
+        (picksByFight.get(f.id)?.get(fighterId) ?? []).map((nickname) => ({
+          nickname,
+          bold: boldKeys.has(`${f.id}|${nickname}`),
+        }));
+      return { id: f.id, a: f.fighter_a.name, b: f.fighter_b.name, forA: side(f.fighter_a.id), forB: side(f.fighter_b.id) };
+    })
+    .filter((f) => f.forA.length + f.forB.length > 0);
+
   // cancelled/no_contest fights don't count toward either side of "X z Y" -
   // matches event_leaderboard's own treatment of them as if they were never
   // on the card at all.
@@ -170,16 +197,16 @@ export async function PersonalizedEventData({
 
       <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1.85fr)_minmax(0,1fr)] lg:gap-6">
         <aside className="contents lg:col-start-2 lg:row-start-1 lg:block">
-          <div className="stagger-in flex flex-col gap-4 lg:sticky lg:top-20 lg:-mx-3 lg:h-[calc(100dvh-5.5rem)] lg:overflow-y-auto lg:overscroll-contain lg:px-3 lg:pb-2">
-            <h2 className="hidden text-sm font-bold uppercase tracking-wide text-neutral-500 lg:block dark:text-neutral-400">
+          <div className="flex flex-col gap-4 lg:sticky lg:top-20 lg:-mx-3 lg:h-[calc(100dvh-5.5rem)] lg:overflow-y-auto lg:overscroll-contain lg:px-3 lg:pb-2">
+            <h2 className="display-type hidden text-3xl leading-tight lg:block">
               Přehled
             </h2>
             {/* Archivní turnaj se neodehrál v tipovačce - časomíra o
                 tipování, bodech a pořadí by u něj jen lhala nulami. Místo ní
                 jedna věta, proč tu ten galavečer vlastně je. */}
             {event.is_archive && (
-              <div className="glass-surface rounded-xl border p-4">
-                <p className="text-sm font-bold uppercase tracking-wide text-neutral-500 dark:text-neutral-400">
+              <div className="mat-surface rounded-xl border p-4">
+                <p className="display-type text-3xl leading-tight">
                   Archiv OKTAGONU
                 </p>
                 <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-300">
@@ -239,6 +266,7 @@ export async function PersonalizedEventData({
                 }
               />
             )}
+            {!event.is_archive && <MyDuel eventId={eventId} userId={userId} live={locked && event.status !== "completed"} />}
             {/* Hned pod odpočtem, protože <aside> je na mobilu `contents` -
                 celý tenhle sloupec je tam nad fight cardou, takže je
                 sledovačka první věc pod časomírou a ne až kdesi dole. */}
@@ -267,11 +295,11 @@ export async function PersonalizedEventData({
               />
             )}
 
-            {/* Only while the gala is running. Who staked their jistotka on
-                what is a question you ask before the fights, not after - once
-                it's graded the answer is in the points and this is just a
-                long list in the way. */}
-            {locked && event.status !== "completed" && <BraveryReveal eventId={eventId} fights={fights} />}
+            {/* Only while the gala is running: once it's graded the answer is
+                in the points and this is just a long list in the way. */}
+            {locked && event.status !== "completed" && revealed.length > 0 && (
+              <TipsReveal eventId={eventId} fights={revealed} />
+            )}
 
             {event.status === "completed" && event.payouts_enabled && (
               <EventPayoutPool
@@ -286,7 +314,7 @@ export async function PersonalizedEventData({
               eventId={eventId}
               userId={userId}
               isAdmin={isAdmin}
-              initialComments={comments}
+              beltHolderId={belt?.holderId}
               livePoll={(() => {
                 if (!locked || event.status === "completed") return null;
                 const next = fights
@@ -305,11 +333,11 @@ export async function PersonalizedEventData({
           </div>
         </aside>
 
-        <div className="stagger-in flex flex-col gap-4 lg:col-start-1 lg:row-start-1 lg:min-w-0">
+        <div className="flex flex-col gap-4 lg:col-start-1 lg:row-start-1 lg:min-w-0">
           {/* From xl the card pairs up - the column is wide enough that a
               single stack of fight cards would just be a lot of empty space
               either side of the fighter names. */}
-          <div id="fights" className="flex flex-col gap-5 xl:grid xl:grid-cols-2 xl:items-start">
+          <div id="fights" className={cn("flex flex-col xl:grid xl:grid-cols-2 xl:items-start", event.status === "completed" ? "gap-3" : "gap-5")}>
             {fightsWithHeaders.map(({ fight, showSegmentHeader }, cardIndex) => {
               const names = picksByFight.get(fight.id);
               const fighterANames = names?.get(fight.fighter_a.id) ?? [];
@@ -320,12 +348,19 @@ export async function PersonalizedEventData({
                   {showSegmentHeader && (
                     <h2
                       id={`segment-${fight.card_segment!}`}
-                      className="-mb-1 scroll-mt-[calc(env(safe-area-inset-top)+7rem)] text-sm font-bold uppercase tracking-wide text-neutral-500 xl:col-span-2 dark:text-neutral-400"
+                      className="-mb-1 scroll-mt-[calc(env(safe-area-inset-top)+7rem)] display-type text-3xl leading-tight xl:col-span-2"
                     >
                       {CARD_SEGMENT_LABELS[fight.card_segment!]}
                     </h2>
                   )}
                   <div id={`fight-${fight.id}`} className="scroll-mt-16 xl:min-w-0">
+                    <FightSlot
+                      fight={fight}
+                      points={predictionByFight.get(fight.id)?.points ?? null}
+                      pickedId={predictionByFight.get(fight.id)?.predicted_winner_id ?? null}
+                      isBold={boldFightId === fight.id}
+                      untipped={event.is_archive ? "never" : "missed"}
+                    >
                     <FightTipCard
                       fight={fight}
                       userId={userId}
@@ -337,8 +372,9 @@ export async function PersonalizedEventData({
                       history={cardExtras.historyByFighter}
                       previousMeeting={cardExtras.previousMeetingByFight[fight.id]}
                       stats={cardExtras.statsByFight[fight.id]}
-                      revealIndex={cardIndex}
+                      revealIndex={fight.status === "completed" ? 0 : cardIndex}
                     />
+                    </FightSlot>
                   </div>
                 </Fragment>
               );
@@ -348,7 +384,7 @@ export async function PersonalizedEventData({
           {/* FOTN is a bonus meta-pick on top of the fights, so it sits after
               the card - you can't sensibly crown the best fight before you've
               read them. */}
-          <h2 className="-mb-1 text-sm font-bold uppercase tracking-wide text-neutral-500 dark:text-neutral-400">
+          <h2 className="-mb-1 display-type text-3xl leading-tight">
             {locked ? "Bonus" : "Poslední tip"}
           </h2>
           <div id="fotn" className="scroll-mt-16">
@@ -371,7 +407,7 @@ export async function PersonalizedEventData({
             <div className="flex flex-col gap-5 xl:grid xl:grid-cols-2 xl:items-start">
               <h2
                 id="segment-cancelled"
-                className="-mb-1 scroll-mt-[calc(env(safe-area-inset-top)+7rem)] text-sm font-bold uppercase tracking-wide text-neutral-500 xl:col-span-2 dark:text-neutral-400"
+                className="-mb-1 scroll-mt-[calc(env(safe-area-inset-top)+7rem)] display-type text-3xl leading-tight xl:col-span-2"
               >
                 Zrušené zápasy
               </h2>

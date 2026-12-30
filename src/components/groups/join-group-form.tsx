@@ -44,7 +44,7 @@ export function JoinGroupForm() {
 
   return (
     <Section title="Připojit se ke skupině">
-    <form onSubmit={handleSubmit} className="glass-surface flex flex-col gap-3 rounded-xl border p-4">
+    <form onSubmit={handleSubmit} className="mat-surface flex flex-col gap-3 rounded-xl border p-4">
       <Input
         placeholder="Kód skupiny"
         value={code}

@@ -72,15 +72,15 @@ export function GifPicker({
       style={{ paddingBottom: keyboardInset }}
       onClick={onClose}
     >
-      <div className="absolute inset-0 bg-black/15 backdrop-blur-sm" />
+      <div className="absolute inset-0 bg-black/15" />
       <div
         onClick={(e) => e.stopPropagation()}
         style={{ maxHeight: keyboardInset > 0 ? "100%" : "70vh" }}
-        className="glass-panel border animate-sheet-up relative flex flex-col overflow-hidden rounded-t-2xl border-t lg:w-full lg:max-w-xl lg:rounded-2xl lg:border"
+        className="mat-panel border animate-sheet-up relative flex flex-col overflow-hidden rounded-t-2xl border-t lg:w-full lg:max-w-xl lg:rounded-2xl lg:border"
       >
         <div className="flex shrink-0 items-center gap-2 px-3 py-2.5">
-          <div className="glass-field flex flex-1 items-center gap-2 rounded-full border px-3 py-1.5">
-            <Search className="size-4 shrink-0 text-neutral-400" />
+          <div className="mat-field flex flex-1 items-center gap-2 rounded-full border px-3 py-1.5">
+            <Search className="size-4 shrink-0 text-neutral-500 dark:text-neutral-400" />
             <input
               ref={inputRef}
               value={query}
@@ -94,7 +94,7 @@ export function GifPicker({
             type="button"
             onClick={onClose}
             aria-label="Zavřít"
-            className="rounded-full p-1.5 text-neutral-400 transition-colors hover:bg-neutral-100 hover:text-neutral-700 dark:hover:bg-neutral-800 dark:hover:text-neutral-200"
+            className="rounded-full p-1.5 text-neutral-500 dark:text-neutral-400 transition-colors hover:bg-neutral-100 hover:text-neutral-700 dark:hover:bg-neutral-800 dark:hover:text-neutral-200"
           >
             <X className="size-5" />
           </button>
@@ -102,7 +102,7 @@ export function GifPicker({
 
         <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] [-webkit-overflow-scrolling:touch]">
           {gifs.length === 0 && !loading && (
-            <p className="py-10 text-center text-sm text-neutral-500 dark:text-neutral-400">
+            <p className="py-10 text-center text-sm text-neutral-600 dark:text-neutral-400">
               Nic k zobrazení.
             </p>
           )}
@@ -126,7 +126,7 @@ export function GifPicker({
           </div>
         </div>
 
-        <div className="shrink-0 py-1 text-center text-[10px] text-neutral-400 dark:text-neutral-600">
+        <div className="shrink-0 py-1 text-center text-xs text-neutral-400 dark:text-neutral-600">
           POWERED BY GIPHY
         </div>
       </div>

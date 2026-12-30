@@ -65,7 +65,7 @@ export function BroadcastPushForm() {
   return (
     <form
       onSubmit={requestSend}
-      className="glass-surface flex flex-col gap-2 rounded-xl border p-4"
+      className="mat-surface flex flex-col gap-2 rounded-xl border p-4"
     >
       <Input
         placeholder="Název upozornění"
@@ -79,7 +79,7 @@ export function BroadcastPushForm() {
         onChange={(e) => setBody(e.target.value)}
         maxLength={250}
         rows={3}
-        className="glass-field rounded-md border p-2 text-sm outline-none placeholder:text-neutral-400 focus-visible:ring-2 focus-visible:ring-black dark:focus-visible:ring-white"
+        className="mat-field rounded-md border p-2 text-sm outline-none placeholder:text-neutral-400 focus-visible:ring-2 focus-visible:ring-black dark:focus-visible:ring-white"
       />
       <Input
         placeholder="Odkaz po kliknutí (volitelné, např. /events)"
@@ -88,7 +88,7 @@ export function BroadcastPushForm() {
       />
 
       {reach && (
-        <p className="text-xs text-neutral-500 dark:text-neutral-400">
+        <p className="text-xs text-neutral-600 dark:text-neutral-400">
           Dorazí na {reach.devices} {deviceWord(reach.devices)} ({reach.people} {peopleWord(reach.people)}{" "}
           s&nbsp;zapnutými upozorněními).
         </p>
@@ -99,7 +99,7 @@ export function BroadcastPushForm() {
           Poslat upozornění všem
         </Button>
       ) : (
-        <div className="flex flex-col gap-2 rounded-lg glass-accent-soft border p-3">
+        <div className="flex flex-col gap-2 rounded-lg mat-accent-soft border p-3">
           <p className="text-sm font-medium">
             Opravdu poslat všem{reach ? ` (${reach.people} ${peopleWord(reach.people)})` : ""}? Tohle se
             nedá vzít zpět.

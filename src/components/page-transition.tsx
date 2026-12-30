@@ -2,16 +2,12 @@
 
 import { usePathname } from "next/navigation";
 
-/** Fades and lifts the page content on every route change.
+/** Fades the page content in on every route change.
  *
  * Keyed by pathname, not by search params: switching galas on the leaderboard
- * or filtering a list stays put (those have their own, more specific motion),
- * while actually moving between sections reads as a move.
- *
- * The View Transitions API would be the fancier tool, but App Router
- * navigations resolve asynchronously and there's no reliable "the new page is
- * committed" signal to hand it - a keyed CSS animation lands the same effect
- * without ever leaving the page frozen mid-transition. */
+ * or filtering a list stays put (those have their own, more specific motion).
+ * Opacity only and short, so it never fights the one element that does travel
+ * between pages, the poster (see PosterTransition). */
 export function PageTransition({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   return (

@@ -37,12 +37,11 @@ export function FighterSearchField({ initialQuery }: { initialQuery: string }) {
     <div className="relative">
       <Search
         aria-hidden
-        className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-neutral-400"
+        className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-neutral-500 dark:text-neutral-400"
       />
       <Input
         type="search"
         value={value}
-        autoFocus
         // Nobody types diacritics into a phone, and the search does not need
         // them - but the keyboard should not fight the ones who do.
         autoComplete="off"
@@ -58,7 +57,7 @@ export function FighterSearchField({ initialQuery }: { initialQuery: string }) {
       {pending ? (
         <Loader2
           aria-hidden
-          className="absolute right-3 top-1/2 size-4 -translate-y-1/2 animate-spin text-neutral-400"
+          className="absolute right-3 top-1/2 size-4 -translate-y-1/2 animate-spin text-neutral-500 dark:text-neutral-400"
         />
       ) : (
         value.length > 0 && (
@@ -69,7 +68,7 @@ export function FighterSearchField({ initialQuery }: { initialQuery: string }) {
               typed.current = true;
               setValue("");
             }}
-            className="absolute right-2 top-1/2 flex size-7 -translate-y-1/2 items-center justify-center rounded-full text-neutral-400 outline-none transition-colors hover:text-black focus-visible:ring-2 focus-visible:ring-accent dark:hover:text-white"
+            className="absolute right-2 top-1/2 flex size-7 -translate-y-1/2 items-center justify-center rounded-full text-neutral-500 dark:text-neutral-400 outline-none transition-colors hover:text-black focus-visible:ring-2 focus-visible:ring-accent dark:hover:text-white"
           >
             <X className="size-4" />
           </button>

@@ -2,19 +2,18 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { Check, Hand, Pointer, Star, X, Zap } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-import { FighterPortrait } from "@/components/fighter-portrait";
-import { Badge } from "@/components/ui/badge";
-import { ageFromBirthDate, cn } from "@/lib/utils";
-import { GLASS_PILL } from "@/lib/pills";
-import { weightClassLabel } from "@/lib/weight-classes";
-import { formatWeighIn } from "@/components/fights/fight-preview";
+import { cn } from "@/lib/utils";
+import { FightLabel } from "@/components/fights/fight-label";
+import { TaleOfTape } from "@/components/fights/tale-of-tape";
+import { FightMatchup } from "@/components/predictions/fight-matchup";
+import { PILL } from "@/lib/pills";
 import { METHOD_LABELS } from "@/lib/method-labels";
 import { persistFotnTip, persistTip } from "@/lib/persist-tip";
-import type { Fight, Fighter, Method, Prediction } from "@/lib/types";
+import { dequeueTip } from "@/lib/tip-queue";
+import type { Fight, Method, Prediction } from "@/lib/types";
 
 const SWIPE_THRESHOLD = 60; // px of horizontal drag that commits a fight change
 const TAP_SLOP = 8; // movement under this stays a tap, not a swipe
@@ -69,7 +68,7 @@ export function FastTipOverlay({
         onClick={() => setOpen(true)}
         title="Rychlá tipovačka — swipe bez detailů"
         aria-label="Rychlá tipovačka, swipe bez detailů"
-        className="glass-surface flex w-12 shrink-0 items-center justify-center rounded-xl border text-yellow-600 outline-none transition-colors hover:border-neutral-400 focus-visible:ring-2 focus-visible:ring-accent dark:text-accent dark:hover:border-neutral-500"
+        className="mat-surface flex w-12 shrink-0 items-center justify-center rounded-xl border text-yellow-700 outline-none transition-colors hover:border-neutral-400 focus-visible:ring-2 focus-visible:ring-accent dark:text-accent dark:hover:border-neutral-500"
       >
         <Zap className="size-5" />
       </button>
@@ -112,13 +111,9 @@ function FotnSlide({
   return (
     <div style={{ width }} className="flex h-full shrink-0 flex-col overflow-y-auto px-4 pb-4">
       <div className="pb-3 pt-1 text-center">
-        <p className="flex items-center justify-center gap-1.5 text-xs font-bold uppercase tracking-wide text-yellow-600 dark:text-accent">
-          <Star className="size-3.5" fill="currentColor" />
-          Bonus · +2 body
-        </p>
-        <p className="mt-1 text-lg font-bold">Zápas večera</p>
-        <p className="text-xs text-neutral-500 dark:text-neutral-400">
-          Který zápas bude podle tebe nejlepší?
+        <p className="display-type text-4xl leading-tight">Zápas večera</p>
+        <p className="text-sm text-neutral-600 dark:text-neutral-400">
+          Který zápas bude podle tebe nejlepší? Trefa je za 2 body.
         </p>
       </div>
       <div className="flex flex-col gap-1.5">
@@ -132,14 +127,14 @@ function FotnSlide({
               className={cn(
                 "flex items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-left text-sm transition-colors",
                 picked
-                  ? "glass-accent-soft border font-semibold"
-                  : "glass-surface border"
+                  ? "mat-accent font-semibold"
+                  : "mat-surface border"
               )}
             >
               <span className="min-w-0 truncate">
                 {fight.fighterAName} vs {fight.fighterBName}
               </span>
-              {picked && <Check className="size-4 shrink-0 text-yellow-600 dark:text-accent" strokeWidth={3} />}
+              {picked && <Check className="size-4 shrink-0" strokeWidth={3} />}
             </button>
           );
         })}
@@ -289,6 +284,7 @@ function FastTipCarousel({
             .eq("event_id", eventId)
             .eq("user_id", userId);
       if (error) setError("Uložení zápasu večera se nepodařilo.");
+      else if (!willBe) dequeueTip("fotn", eventId, userId);
     })();
     pending.current.add(p);
     p.finally(() => pending.current.delete(p));
@@ -345,7 +341,7 @@ function FastTipCarousel({
           type="button"
           onClick={close}
           aria-label="Zavřít"
-          className="rounded-full p-2 text-neutral-400 transition-colors hover:bg-neutral-100 hover:text-neutral-700 dark:hover:bg-neutral-800 dark:hover:text-neutral-200"
+          className="rounded-full p-2 text-neutral-500 dark:text-neutral-400 transition-colors hover:bg-neutral-100 hover:text-neutral-700 dark:hover:bg-neutral-800 dark:hover:text-neutral-200"
         >
           <X className="size-5" />
         </button>
@@ -441,7 +437,7 @@ function FastTipCarousel({
           <button
             type="button"
             onClick={close}
-            className="glass-accent flex w-full items-center justify-center gap-2 rounded-full border py-3 text-sm font-semibold"
+            className="mat-accent flex w-full items-center justify-center gap-2 rounded-full border py-3 text-sm font-semibold"
           >
             <Check className="size-4" strokeWidth={3} />
             Hotovo, máš tipnuto vše
@@ -458,7 +454,7 @@ function FastTipCarousel({
           hint ? "opacity-100" : "opacity-0"
         )}
       >
-        <div className="flex items-center gap-8 rounded-2xl bg-black/70 px-7 py-5 text-white backdrop-blur-sm">
+        <div className="flex items-center gap-8 bg-black px-7 py-5 text-white">
           <span className="flex flex-col items-center gap-1.5 text-xs font-medium">
             <Pointer className="size-7 text-accent" />
             Klepni na vítěze
@@ -469,17 +465,6 @@ function FastTipCarousel({
           </span>
         </div>
       </div>
-    </div>
-  );
-}
-
-function TapeRow({ label, a, b }: { label: string; a: string | null; b: string | null }) {
-  if (!a && !b) return null;
-  return (
-    <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 text-sm">
-      <span className="text-right font-medium tabular-nums">{a ?? "–"}</span>
-      <span className="text-[11px] uppercase tracking-wide text-neutral-400 dark:text-neutral-500">{label}</span>
-      <span className="font-medium tabular-nums">{b ?? "–"}</span>
     </div>
   );
 }
@@ -506,83 +491,19 @@ function FightSlide({
   return (
     <div style={{ width }} className="h-full shrink-0 overflow-y-auto px-4 pb-4">
       <div className="mx-auto flex max-w-xl flex-col gap-4">
-        <div className="flex flex-wrap items-center justify-center gap-2">
-          {fight.weight_class && <Badge variant="secondary">{weightClassLabel(fight.weight_class)}</Badge>}
-          {fight.is_title_fight && <Badge variant="accent">Titulový zápas</Badge>}
-          {fight.is_main_event && <Badge variant="default">Main event</Badge>}
+        <div className="cut bg-surface">
+          <div className="flex min-h-12 items-center px-4">
+            <FightLabel fight={fight} />
+          </div>
+          <FightMatchup
+            fight={fight}
+            onPick={onPickWinner}
+            highlight={tip.winnerId ? [{ fighterId: tip.winnerId, tone: "accent" }] : undefined}
+          />
         </div>
 
-        <div className="grid grid-cols-2 gap-3">
-          {[fight.fighter_a, fight.fighter_b].map((fighter: Fighter) => (
-            <button
-              key={fighter.id}
-              type="button"
-              onClick={() => onPickWinner(fighter.id)}
-              aria-pressed={tip.winnerId === fighter.id}
-              className={cn(
-                "flex flex-col items-center gap-2 rounded-xl border p-3 transition-colors",
-                tip.winnerId === fighter.id
-                  ? "glass-accent-soft border"
-                  : "glass-surface border hover:border-neutral-400"
-              )}
-            >
-              <FighterPortrait
-                name={fighter.name}
-                photoUrl={fighter.photo_url ?? fighter.fight_card_photo_url}
-                className={cn(tip.winnerId === fighter.id && "ring-2 ring-inset ring-accent")}
-              />
-              <span className="flex items-center gap-1.5 text-center text-base font-bold leading-tight">
-                {fighter.flag_code && (
-                  <Image
-                    src={`https://flagcdn.com/h20/${fighter.flag_code}.png`}
-                    alt={fighter.nationality ?? ""}
-                    width={16}
-                    height={11}
-                    unoptimized
-                    className="h-auto w-4"
-                  />
-                )}
-                {fighter.name}
-              </span>
-              {tip.winnerId === fighter.id && (
-                <span className="flex items-center gap-1 text-xs font-semibold text-yellow-700 dark:text-accent">
-                  <Check className="size-3.5" strokeWidth={3} />
-                  Tvůj tip
-                </span>
-              )}
-            </button>
-          ))}
-        </div>
-
-        <div className="glass-surface flex flex-col gap-1 rounded-xl border p-3">
-          <TapeRow label="Rekord" a={fight.fighter_a.record} b={fight.fighter_b.record} />
-          <TapeRow
-            label="Kurz"
-            a={fight.odds_fighter_a != null ? fight.odds_fighter_a.toFixed(2) : null}
-            b={fight.odds_fighter_b != null ? fight.odds_fighter_b.toFixed(2) : null}
-          />
-          {(fight.weigh_in_a_kg != null || fight.weigh_in_b_kg != null) && (
-            <TapeRow
-              label="Na váze"
-              a={formatWeighIn(fight.weigh_in_a_kg)}
-              b={formatWeighIn(fight.weigh_in_b_kg)}
-            />
-          )}
-          <TapeRow
-            label="Výška"
-            a={fight.fighter_a.height_cm ? `${fight.fighter_a.height_cm} cm` : null}
-            b={fight.fighter_b.height_cm ? `${fight.fighter_b.height_cm} cm` : null}
-          />
-          <TapeRow
-            label="Věk"
-            a={fight.fighter_a.birth_date ? `${ageFromBirthDate(fight.fighter_a.birth_date)}` : null}
-            b={fight.fighter_b.birth_date ? `${ageFromBirthDate(fight.fighter_b.birth_date)}` : null}
-          />
-          <TapeRow label="Rank" a={fight.fighter_a.oktagon_rank} b={fight.fighter_b.oktagon_rank} />
-        </div>
-
-        <div className="flex flex-col gap-3">
-          <div className="flex flex-wrap justify-center gap-2">
+        <div className="flex flex-col gap-1.5">
+          <div className="grid grid-cols-3 gap-1.5">
             {(Object.keys(METHOD_LABELS) as Method[]).map((m) => (
               <button
                 key={m}
@@ -590,8 +511,8 @@ function FightSlide({
                 onClick={() => onPickMethod(m)}
                 aria-pressed={tip.method === m}
                 className={cn(
-                  "rounded-full px-4 py-2 text-sm font-medium",
-                  tip.method === m ? "glass-accent border" : GLASS_PILL
+                  "min-h-12 text-sm font-semibold",
+                  tip.method === m ? "mat-accent border" : PILL
                 )}
               >
                 {METHOD_LABELS[m]}
@@ -599,7 +520,7 @@ function FightSlide({
             ))}
           </div>
           {tip.method && tip.method !== "DECISION" && (
-            <div className="flex flex-wrap justify-center gap-2">
+            <div className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${fight.rounds}, minmax(0, 1fr))` }}>
               {Array.from({ length: fight.rounds }, (_, i) => i + 1).map((r) => (
                 <button
                   key={r}
@@ -607,8 +528,8 @@ function FightSlide({
                   onClick={() => onPickRound(r)}
                   aria-pressed={tip.round === r}
                   className={cn(
-                    "rounded-full px-4 py-2 text-sm font-medium",
-                    tip.round === r ? "glass-accent border" : GLASS_PILL
+                    "min-h-12 text-sm font-semibold",
+                    tip.round === r ? "mat-accent border" : PILL
                   )}
                 >
                   {r}. kolo
@@ -623,16 +544,18 @@ function FightSlide({
             type="button"
             onClick={onToggleBold}
             className={cn(
-              "flex items-center justify-center gap-2 rounded-full border py-2.5 text-sm font-semibold transition-colors",
+              "flex items-center justify-center gap-2 rounded-full border min-h-12 text-sm font-semibold transition-colors",
               isBold
-                ? "glass-accent-soft border text-yellow-700 dark:text-accent"
-                : "glass-pill border text-neutral-600 hover:border-accent dark:text-neutral-300"
+                ? "mat-accent-soft border text-yellow-700 dark:text-accent"
+                : "mat-pill border text-neutral-600 hover:border-accent dark:text-neutral-300"
             )}
           >
             <Star className="size-4" fill={isBold ? "currentColor" : "none"} />
-            {isBold ? "Jistotka ×2 — body dvakrát" : "Dát jistotku (body ×2)"}
+            {isBold ? "Jistotka ×2, body dvakrát" : "Dát jistotku (body ×2)"}
           </button>
         )}
+
+        <TaleOfTape fight={fight} />
       </div>
     </div>
   );

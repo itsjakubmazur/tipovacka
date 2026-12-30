@@ -93,7 +93,7 @@ export function GalaReplay({
           setOpen(true);
           start();
         }}
-        className="flex items-center gap-2 self-start rounded-full glass-accent-soft border px-3.5 py-1.5 text-sm font-semibold transition-colors"
+        className="flex items-center gap-2 self-start rounded-full mat-accent-soft border px-3.5 py-1.5 text-sm font-semibold transition-colors"
       >
         <Play className="size-4 text-yellow-700 dark:text-accent" />
         Přehrát večer
@@ -109,7 +109,7 @@ export function GalaReplay({
         : `${step + 1}. zápas · ${steps[step].label}${steps[step].result ? ` — ${steps[step].result}` : ""}`;
 
   return (
-    <div className="glass-surface flex flex-col gap-3 rounded-xl border p-4">
+    <div className="mat-surface flex flex-col gap-3 rounded-xl border p-4">
       <div className="flex items-center gap-2">
         <p className="flex-1 text-sm font-semibold">Jak se to seběhlo</p>
         <button
@@ -126,7 +126,7 @@ export function GalaReplay({
           type="button"
           onClick={() => (step >= lastStep ? start() : setPlaying((p) => !p))}
           aria-label={playing ? "Pozastavit" : "Přehrát"}
-          className="glass-accent flex size-9 shrink-0 items-center justify-center rounded-full transition-transform active:scale-90"
+          className="mat-accent flex size-9 shrink-0 items-center justify-center rounded-full transition-transform active:scale-90"
         >
           {step >= lastStep ? (
             <RotateCcw className="size-4" />
@@ -175,7 +175,7 @@ export function GalaReplay({
               row.userId === currentUserId && "font-semibold ring-1 ring-accent/50"
             )}
           >
-            <span className="w-5 shrink-0 text-right text-xs tabular-nums text-neutral-500 dark:text-neutral-400">
+            <span className="w-5 shrink-0 text-right text-xs tabular-nums text-neutral-600 dark:text-neutral-400">
               {i + 1}.
             </span>
             <span className="min-w-0 flex-1 truncate">{row.nickname}</span>

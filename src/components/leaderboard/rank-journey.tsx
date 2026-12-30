@@ -56,9 +56,9 @@ export function RankJourney({
   const flat = best.rank === worst.rank;
 
   return (
-    <div className="glass-surface flex flex-col gap-2 rounded-xl border p-3">
+    <div className="mat-surface flex flex-col gap-2 rounded-xl border p-3">
       <p className="flex items-center gap-1.5 text-sm font-semibold">
-        <Route className="size-4 text-yellow-600 dark:text-accent" />
+        <Route className="size-4 text-yellow-700 dark:text-accent" />
         Tvoje cesta večerem
       </p>
 
@@ -96,7 +96,7 @@ export function RankJourney({
       )}
 
       {biggest && biggest.delta === 0 && (
-        <p className="flex items-center gap-1.5 text-xs text-neutral-500 dark:text-neutral-400">
+        <p className="flex items-center gap-1.5 text-xs text-neutral-600 dark:text-neutral-400">
           <Minus className="size-3.5 shrink-0" />
           Žádný zápas s tebou pořadím nehnul.
         </p>

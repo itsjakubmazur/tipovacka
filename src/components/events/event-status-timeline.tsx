@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ChevronDown, Clock, Trophy } from "lucide-react";
 import { CountUp } from "@/components/count-up";
+import { clockTime, daysWord, shortDateTime } from "@/lib/format-date";
 import { cn } from "@/lib/utils";
 import { Reveal } from "@/components/ui/reveal";
 
@@ -15,27 +16,6 @@ import { Reveal } from "@/components/ui/reveal";
  * Client component so the countdown ticks. */
 
 type StepState = "done" | "current" | "future";
-
-function shortDateTime(iso: string): string {
-  return new Date(iso)
-    .toLocaleString("cs-CZ", {
-      weekday: "short",
-      day: "numeric",
-      month: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-      timeZone: "Europe/Prague",
-    })
-    .replace(",", "");
-}
-
-function shortTime(iso: string): string {
-  return new Date(iso).toLocaleTimeString("cs-CZ", {
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: "Europe/Prague",
-  });
-}
 
 function Dot({ state }: { state: StepState }) {
   return (
@@ -79,7 +59,7 @@ function Countdown({ targetIso }: { targetIso: string }) {
   const urgent = remaining < 3_600_000;
 
   const units: { value: string; label: string }[] = [];
-  if (days > 0) units.push({ value: String(days), label: days === 1 ? "den" : "dní" });
+  if (days > 0) units.push({ value: String(days), label: daysWord(days) });
   units.push({ value: pad(hours), label: "hod" });
   units.push({ value: pad(minutes), label: "min" });
   units.push({ value: pad(seconds), label: "s" });
@@ -88,9 +68,9 @@ function Countdown({ targetIso }: { targetIso: string }) {
   // the deadline is still days away. It stays a line of text until the last
   // hour, and only then becomes the thing that takes up room.
   if (!urgent) {
-    const inline = days > 0 ? `${days} ${days === 1 ? "den" : "dní"} ${pad(hours)}:${pad(minutes)}` : `${pad(hours)}:${pad(minutes)}:${pad(seconds)}`;
+    const inline = days > 0 ? `${days} ${daysWord(days)} ${pad(hours)}:${pad(minutes)}` : `${pad(hours)}:${pad(minutes)}:${pad(seconds)}`;
     return (
-      <span className="text-[11px] font-bold tabular-nums tracking-wide text-yellow-600 dark:text-accent">
+      <span className="text-xs font-bold tabular-nums text-yellow-700 dark:text-accent">
         zbývá {inline}
       </span>
     );
@@ -101,7 +81,7 @@ function Countdown({ targetIso }: { targetIso: string }) {
       {units.map((u, i) => (
         <div
           key={i}
-          className="glass-danger min-w-[34px] overflow-hidden rounded-md border px-1 py-1 text-center"
+          className="mat-danger min-w-[34px] overflow-hidden rounded-md border px-1 py-1 text-center"
         >
           <div
             // keyed by the value, so only the unit that actually changed
@@ -109,12 +89,12 @@ function Countdown({ targetIso }: { targetIso: string }) {
             key={u.value}
             className={cn(
               "animate-digit-roll text-sm font-bold leading-none tabular-nums",
-              urgent ? "text-red-600 dark:text-red-400" : "text-yellow-600 dark:text-accent"
+              urgent ? "text-red-600 dark:text-red-400" : "text-yellow-700 dark:text-accent"
             )}
           >
             {u.value}
           </div>
-          <div className="mt-0.5 text-[8px] uppercase tracking-wide text-neutral-500 dark:text-neutral-400">
+          <div className="mt-0.5 text-xs text-neutral-600 dark:text-neutral-400">
             {u.label}
           </div>
         </div>
@@ -139,16 +119,16 @@ function ResultPills({ points, rank, participants }: { points: number; rank?: nu
   return (
     <div className="mt-2 flex flex-wrap items-center gap-2">
       {rank && participants && (
-        <div className="glass-accent inline-flex items-center gap-1.5 rounded-full border px-3 py-1">
+        <div className="mat-accent inline-flex items-center gap-1.5 rounded-full border px-3 py-1">
           <Trophy className="size-3.5" />
           <span className="text-sm font-bold tabular-nums">{rank}. místo</span>
-          <span className="text-[11px] font-medium opacity-70">z {participants}</span>
+          <span className="text-xs font-medium opacity-70">z {participants}</span>
         </div>
       )}
       {/* deliberately the same type scale and padding as the rank pill above -
           a bigger number here made the pair look mismatched */}
-      <div className="inline-flex items-center gap-1.5 rounded-full glass-accent-soft border px-3 py-1">
-        <span className="text-[11px] font-medium text-neutral-600 dark:text-neutral-300">Tvé body</span>
+      <div className="inline-flex items-center gap-1.5 rounded-full mat-accent-soft border px-3 py-1">
+        <span className="text-xs font-medium text-neutral-600 dark:text-neutral-300">Tvé body</span>
         <CountUp value={points} className="text-sm font-bold tabular-nums" />
       </div>
     </div>
@@ -174,8 +154,8 @@ function FinalStandings({
 
   return (
     <div className="mt-3 border-t border-black/10 pt-3 dark:border-white/10">
-      <p className="mb-1.5 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-neutral-500 dark:text-neutral-400">
-        <Trophy className="size-3.5 text-yellow-600 dark:text-accent" />
+      <p className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-neutral-600 dark:text-neutral-400">
+        <Trophy className="size-3.5 text-yellow-700 dark:text-accent" />
         Jak to dopadlo
       </p>
       <div className="flex flex-col gap-0.5">
@@ -184,7 +164,7 @@ function FinalStandings({
         ))}
         {meBelow && (
           <>
-            <p className="pl-6 text-xs text-neutral-400 dark:text-neutral-500">…</p>
+            <p className="pl-6 text-xs text-neutral-600 dark:text-neutral-400">…</p>
             <StandingRow rank={myIndex + 1} row={rows[myIndex]} isMe />
           </>
         )}
@@ -214,15 +194,15 @@ function StandingRow({
     <div
       className={cn(
         "flex items-center justify-between gap-2 rounded-md px-1.5 py-0.5 text-sm",
-        isMe && "glass-accent-soft font-semibold"
+        isMe && "mat-accent-soft font-semibold"
       )}
     >
       <span className="flex min-w-0 items-center gap-2">
-        <span className="w-4 shrink-0 text-right text-xs tabular-nums text-neutral-500 dark:text-neutral-400">
+        <span className="w-4 shrink-0 text-right text-xs tabular-nums text-neutral-600 dark:text-neutral-400">
           {rank}.
         </span>
         <span className="truncate">{row.nickname}</span>
-        {isMe && <span className="shrink-0 text-xs font-normal text-neutral-500 dark:text-neutral-400">(ty)</span>}
+        {isMe && <span className="shrink-0 text-xs font-normal text-neutral-600 dark:text-neutral-400">(ty)</span>}
       </span>
       <span className="shrink-0 font-bold tabular-nums">{row.points}</span>
     </div>
@@ -338,9 +318,9 @@ export function EventStatusTimeline({
             : "Galavečer živě",
       desc:
         liveState === "current"
-          ? `Odbodováno ${gradedCount} z ${totalCount} zápasů${points > 0 ? ` · zatím ${points} b.` : ""}.`
+          ? `Odbodováno ${gradedCount} z ${totalCount} zápasů${points > 0 ? ` · zatím ${points} b.` : "."}`
           : liveState === "future"
-            ? `Od ${shortTime(eventDateIso)} · tipy se zamknou, výsledky naskakují průběžně.`
+            ? `Od ${clockTime(eventDateIso)} · tipy se zamknou, výsledky naskakují průběžně.`
             : undefined,
       live: liveState === "current",
     },
@@ -364,13 +344,13 @@ export function EventStatusTimeline({
     // No top margin: the card is a flex/grid child now (sidebar rail on
     // desktop, page stack on mobile) and the container's gap does the spacing.
     // The leftover mt-3 was pushing it 12px below the first fight card.
-    <div className="glass-surface relative rounded-xl border p-3">
+    <div className="mat-surface relative rounded-xl border p-3">
       <button
         type="button"
         onClick={() => setExpanded((v) => !v)}
         aria-expanded={expanded}
         aria-label={expanded ? "Sbalit průběh" : "Zobrazit celý průběh"}
-        className="absolute right-2 top-2 rounded-full p-1.5 text-neutral-400 outline-none transition-colors hover:text-neutral-700 focus-visible:ring-2 focus-visible:ring-accent dark:hover:text-neutral-200"
+        className="absolute right-2 top-2 rounded-full p-1.5 text-neutral-500 dark:text-neutral-400 outline-none transition-colors hover:text-neutral-700 focus-visible:ring-2 focus-visible:ring-accent dark:hover:text-neutral-200"
       >
         <ChevronDown
           className={cn(
@@ -385,8 +365,8 @@ export function EventStatusTimeline({
           new height. */}
       <Reveal open={expanded}>
         <div>
-          <p className="mb-3 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-neutral-500 dark:text-neutral-400">
-            <Clock className="size-3.5 text-yellow-600 dark:text-accent" />
+          <p className="mb-3 flex items-center gap-1.5 text-xs font-bold text-neutral-600 dark:text-neutral-400">
+            <Clock className="size-3.5 text-yellow-700 dark:text-accent" />
             Stav galavečera
           </p>
           <div>
@@ -401,10 +381,10 @@ export function EventStatusTimeline({
                   <div className={cn("min-w-0 flex-1", last ? "pb-1" : "pb-4")}>
                     <div
                       className={cn(
-                        "flex items-center gap-2 text-[11px] font-bold tracking-wide",
+                        "flex items-center gap-2 text-xs font-bold",
                         step.state === "current"
-                          ? "text-yellow-600 dark:text-accent"
-                          : "text-neutral-400 dark:text-neutral-500"
+                          ? "text-yellow-700 dark:text-accent"
+                          : "text-neutral-600 dark:text-neutral-400"
                       )}
                     >
                       <span>{step.when}</span>
@@ -413,7 +393,7 @@ export function EventStatusTimeline({
                     <div
                       className={cn(
                         "text-sm font-semibold",
-                        step.state === "future" ? "text-neutral-500 dark:text-neutral-400" : "text-black dark:text-white"
+                        step.state === "future" ? "text-neutral-600 dark:text-neutral-400" : "text-black dark:text-white"
                       )}
                     >
                       {step.title}
@@ -453,7 +433,7 @@ export function EventStatusTimeline({
                 /* the pulsing "Živě" already says it's happening now, so
                    "Právě teď" next to it was the same fact a third time */
                 !current.live && (
-                  <span className="text-[11px] font-bold tracking-wide text-yellow-600 dark:text-accent">
+                  <span className="text-xs font-bold text-yellow-700 dark:text-accent">
                     {current.when}
                   </span>
                 )

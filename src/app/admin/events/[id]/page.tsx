@@ -129,7 +129,7 @@ export default async function AdminEventPage({
 
   return (
     <div className="flex flex-col gap-6 px-4 py-8">
-      <h1 className="text-xl font-bold lg:text-3xl">
+      <h1 className="display-type text-5xl leading-tight">
         {event.number ? `OKTAGON ${event.number}` : event.name}
       </h1>
 
@@ -138,7 +138,7 @@ export default async function AdminEventPage({
           moves into a sticky rail. Below lg the rail is display:contents. */}
       <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:gap-8">
         <aside className="contents lg:col-start-2 lg:row-start-1 lg:block">
-          <div className="stagger-in flex flex-col gap-6 lg:sticky lg:top-20 lg:-mx-3 lg:max-h-[calc(100dvh-5.5rem)] lg:overflow-y-auto lg:overscroll-contain lg:px-3 lg:pb-2">
+          <div className="flex flex-col gap-6 lg:sticky lg:top-20 lg:-mx-3 lg:max-h-[calc(100dvh-5.5rem)] lg:overflow-y-auto lg:overscroll-contain lg:px-3 lg:pb-2">
             {/* First thing in the rail (and first on the page on a phone,
                 where the rail is display:contents): everything else runs
                 itself, so entering the Fight of the Night is the one reason
@@ -153,7 +153,7 @@ export default async function AdminEventPage({
               </Section>
             )}
             {event.status === "draft" && (
-              <p className="rounded-xl glass-accent-soft border p-3 text-sm shadow-lg shadow-black/20 dark:shadow-black/60 text-neutral-700 dark:text-neutral-300">
+              <p className="rounded-xl mat-accent-soft border p-3 text-sm text-neutral-700 dark:text-neutral-300">
                 Tohle je jen návrh, skrytý tipérům. Zápasová karta se naimportuje a galavečer se
                 automaticky zveřejní v 9:00 (český čas) 3 dny před začátkem, cca{" "}
                 {new Date(
@@ -167,7 +167,7 @@ export default async function AdminEventPage({
               <Section title="Kdo má natipováno">
                 {/* One card, one row per person - twelve separate cards for
                     "Jméno · FOTN · 4/10" was a wall of padding. */}
-                <div className="glass-surface divide-y divide-black/5 rounded-xl border dark:divide-white/5">
+                <div className="mat-surface divide-y divide-black/5 rounded-xl border dark:divide-white/5">
                   {tipProgress.map((p) => {
                     const fightsDone = p.tipped >= sortedFights.length;
                     return (
@@ -221,7 +221,7 @@ export default async function AdminEventPage({
           </div>
         </aside>
 
-        <div className="stagger-in flex flex-col gap-6 lg:col-start-1 lg:row-start-1 lg:min-w-0">
+        <div className="flex flex-col gap-6 lg:col-start-1 lg:row-start-1 lg:min-w-0">
           <EventSettingsForm
             eventId={event.id}
             initialName={event.name}
@@ -254,7 +254,7 @@ export default async function AdminEventPage({
               />
             </div>
             {!event.number && (
-              <p className="text-sm text-neutral-500 dark:text-neutral-300">
+              <p className="text-sm text-neutral-600 dark:text-neutral-300">
                 Nejdřív vyplň číslo OKTAGONu v nastavení galavečera výše.
               </p>
             )}

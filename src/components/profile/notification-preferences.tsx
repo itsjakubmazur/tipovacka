@@ -25,7 +25,7 @@ const PREFS = [
   {
     key: "notify_comments" as const,
     label: "Zprávy v kecárně",
-    description: "Když ti někdo napíše do kecárny u galavečera (kromě tvých vlastních zpráv).",
+    description: "Každá nová zpráva a téma od appky. Když jich přijde víc najednou, dostaneš jedno upozornění.",
   },
 ];
 
@@ -66,7 +66,7 @@ export function NotificationPreferences({
 
   return (
     <Section title="Jaká upozornění chceš dostávat">
-    <div className="glass-surface flex flex-col gap-1 rounded-xl border p-4">
+    <div className="mat-surface flex flex-col gap-1 rounded-xl border p-4">
       {PREFS.map((pref) => (
         <button
           key={pref.key}
@@ -100,11 +100,11 @@ export function NotificationPreferences({
                 </span>
               )}
             </span>
-            <span className="text-xs text-neutral-500 dark:text-neutral-400">{pref.description}</span>
+            <span className="text-xs text-neutral-600 dark:text-neutral-400">{pref.description}</span>
           </span>
         </button>
       ))}
-      <p className="mt-2 text-xs text-neutral-400 dark:text-neutral-500">
+      <p className="mt-2 text-xs text-neutral-600 dark:text-neutral-400">
         Uzávěrka tipů, konečné výsledky galavečera a shrnutí den poté chodí vždy.
       </p>
       {error && <p className="text-sm text-red-600">{error}</p>}

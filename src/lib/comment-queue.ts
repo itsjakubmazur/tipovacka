@@ -8,12 +8,16 @@
  * localStorage rather than IndexedDB on purpose: a handful of short strings,
  * and it survives the tab being closed on the way home. */
 
-export type QueuedComment = {
-  /** local id - also the React key while the message is pending */
-  id: string;
-  eventId: string;
+export type OutgoingMessage = {
   body: string;
   gifUrl: string | null;
+  replyTo: string | null;
+  mentions: string[];
+};
+
+export type QueuedComment = OutgoingMessage & {
+  /** local id - also the React key while the message is pending */
+  id: string;
   queuedAt: string;
 };
 
@@ -21,11 +25,13 @@ const KEY = "kecarna-queue";
 // A phone that's been offline all night shouldn't dump fifty messages at once.
 const MAX_QUEUED = 30;
 
-function readAll(): QueuedComment[] {
+export function queuedComments(): QueuedComment[] {
   if (typeof localStorage === "undefined") return [];
   try {
     const raw = localStorage.getItem(KEY);
-    return raw ? (JSON.parse(raw) as QueuedComment[]) : [];
+    const items = raw ? (JSON.parse(raw) as QueuedComment[]) : [];
+    // written by a version that knew neither replies nor mentions
+    return items.map((item) => ({ ...item, replyTo: item.replyTo ?? null, mentions: item.mentions ?? [] }));
   } catch {
     // corrupt or unparseable - better to drop the queue than to wedge the chat
     return [];
@@ -40,20 +46,16 @@ function writeAll(items: QueuedComment[]) {
   }
 }
 
-export function queuedFor(eventId: string): QueuedComment[] {
-  return readAll().filter((c) => c.eventId === eventId);
-}
-
-export function enqueue(item: Omit<QueuedComment, "id" | "queuedAt">): QueuedComment {
+export function enqueue(message: OutgoingMessage): QueuedComment {
   const queued: QueuedComment = {
-    ...item,
+    ...message,
     id: `queued-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
     queuedAt: new Date().toISOString(),
   };
-  writeAll([...readAll(), queued]);
+  writeAll([...queuedComments(), queued]);
   return queued;
 }
 
 export function dequeue(id: string) {
-  writeAll(readAll().filter((c) => c.id !== id));
+  writeAll(queuedComments().filter((c) => c.id !== id));
 }

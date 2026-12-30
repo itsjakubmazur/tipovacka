@@ -24,9 +24,21 @@ jobs:
       - name: Export tables
         working-directory: scraper
         run: python export_backup.py
+      # The repo is public, so anyone can download its artifacts. Only the
+      # encrypted file may leave the runner; the private key is not in GitHub.
+      - name: Encrypt backup
+        working-directory: scraper
+        run: |
+          set -euo pipefail
+          tar -czf backup.tar.gz backup
+          openssl cms -encrypt -binary -aes256 -outform DER \
+            -in backup.tar.gz -out backup.tar.gz.cms backup-public.crt
+          test -s backup.tar.gz.cms
+          rm -rf backup backup.tar.gz
       - name: Upload backup artifact
         uses: actions/upload-artifact@v4
         with:
           name: db-backup-${{ github.run_id }}
-          path: scraper/backup/
+          path: scraper/backup.tar.gz.cms
+          if-no-files-found: error
           retention-days: 90

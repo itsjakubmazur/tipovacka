@@ -136,7 +136,7 @@ export function EventSettingsForm({
 
   return (
     <Section title="Nastavení galavečera">
-    <form onSubmit={handleSubmit} className="glass-surface flex flex-col gap-3 rounded-xl border p-4">
+    <form onSubmit={handleSubmit} className="mat-surface flex flex-col gap-3 rounded-xl border p-4">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="name">Název</Label>
@@ -151,7 +151,7 @@ export function EventSettingsForm({
             placeholder="např. Engizek vs. Jotko 2"
             disabled={autoSubtitle}
           />
-          <label className="flex items-center gap-2 text-xs text-neutral-500 dark:text-neutral-400">
+          <label className="flex items-center gap-2 text-xs text-neutral-600 dark:text-neutral-400">
             <input
               type="checkbox"
               className="size-3.5 accent-accent"
@@ -180,7 +180,7 @@ export function EventSettingsForm({
             id="status"
             value={status}
             onChange={(e) => setStatus(e.target.value)}
-            className="h-10 glass-field rounded-md border px-3 text-sm"
+            className="h-10 mat-field rounded-md border px-3 text-sm"
           >
             {STATUS_OPTIONS.map((opt) => (
               <option key={opt.value} value={opt.value}>
@@ -190,7 +190,7 @@ export function EventSettingsForm({
           </select>
         </div>
       </div>
-      <p className="text-xs text-neutral-500 dark:text-neutral-300">
+      <p className="text-xs text-neutral-600 dark:text-neutral-300">
         Aktuální stav pro tipéry: <strong>{effectiveStatusLabel(status, locked)}</strong>
         {status !== "draft" && status !== "completed" && " (řídí se časem uzamčení tipů výše, ne polem Stav)"}
       </p>
@@ -231,7 +231,7 @@ export function EventSettingsForm({
               value={watchPartyStartsAt}
               onChange={(e) => setWatchPartyStartsAt(e.target.value)}
             />
-            <p className="text-xs text-neutral-500 dark:text-neutral-400">
+            <p className="text-xs text-neutral-600 dark:text-neutral-400">
               Prázdné = od začátku galavečera.
             </p>
           </div>

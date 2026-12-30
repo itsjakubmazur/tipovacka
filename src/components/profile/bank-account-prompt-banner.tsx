@@ -18,6 +18,8 @@ export function BankAccountPromptBanner() {
   useEffect(() => {
     if (typeof window === "undefined") return;
     if (localStorage.getItem(DISMISSED_KEY)) return;
+    // one request at a time: notifications are asked for first
+    if ("Notification" in window && Notification.permission === "default" && !localStorage.getItem("push-prompt-dismissed")) return;
 
     let cancelled = false;
     (async () => {
@@ -48,12 +50,12 @@ export function BankAccountPromptBanner() {
   if (!visible) return null;
 
   return (
-    <div className="glass-chrome flex flex-wrap items-center justify-between gap-3 px-4 py-2 text-sm font-medium text-white">
-      <Link href="/profile" className="flex items-center gap-2 text-left" onClick={dismiss}>
-        <Wallet className="size-4 shrink-0 text-accent" />
-        Nastav si číslo účtu v profilu, ať můžeš vybírat výhry ze startovného.
+    <div className="flex items-center justify-between gap-2 bg-raised pl-4 text-sm font-medium">
+      <Link href="/profile" className="flex min-h-12 flex-1 items-center gap-2.5" onClick={dismiss}>
+        <Wallet className="size-4 shrink-0 text-yellow-700 dark:text-accent" />
+        Doplň si číslo účtu, ať ti má kam přijít výhra
       </Link>
-      <button type="button" onClick={dismiss} aria-label="Zavřít">
+      <button type="button" onClick={dismiss} aria-label="Zavřít" className="flex size-12 items-center justify-center">
         <X className="size-4" />
       </button>
     </div>

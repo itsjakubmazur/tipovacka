@@ -1,6 +1,6 @@
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
-import { weightClassLabel } from "@/lib/weight-classes";
+import { FightLabel } from "@/components/fights/fight-label";
 import { METHOD_LABELS } from "@/lib/method-labels";
 import { FightMatchup } from "@/components/predictions/fight-matchup";
 import { pointsLabel } from "@/lib/score-breakdown";
@@ -18,7 +18,6 @@ export function TipBreakdownCard({
   /** this fight carried the tipper's jistotka, so its points count twice */
   isBold?: boolean;
 }) {
-  const voided = fight.status === "cancelled" || fight.status === "no_contest";
   const graded = prediction?.points != null;
   const hit = graded && prediction!.points! > 0;
   const winnerOk = graded && prediction!.predicted_winner_id === fight.winner_fighter_id;
@@ -46,37 +45,16 @@ export function TipBreakdownCard({
   }
 
   return (
-    <div
-      className={cn(
-        "overflow-hidden rounded-xl border shadow-lg shadow-black/20 dark:shadow-black/60",
-        voided
-          ? "glass-danger"
-          : "glass-surface border"
-      )}
-    >
-      <div className="flex min-h-[2.75rem] items-center justify-between gap-2 border-b border-black/5 px-3 py-2 dark:border-white/10">
-        <div className="flex min-w-0 items-center gap-x-2">
-          {fight.is_main_event && fight.is_title_fight ? (
-            <Badge variant="accent" className="shrink-0">Main event · titul</Badge>
-          ) : fight.is_title_fight ? (
-            <Badge variant="accent" className="shrink-0">Titulový zápas</Badge>
-          ) : fight.is_main_event ? (
-            <Badge variant="default" className="shrink-0">Main event</Badge>
-          ) : null}
-          {voided && <Badge variant="outline" className="shrink-0">Zrušeno / NC</Badge>}
-          {fight.weight_class && (
-            <span className="truncate text-[11px] font-semibold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
-              {weightClassLabel(fight.weight_class)}
-            </span>
-          )}
-        </div>
+    <div className="cut bg-surface">
+      <div className="flex min-h-12 items-center justify-between gap-3 px-4 py-2">
+        <FightLabel fight={fight} />
         {graded ? (
           <span
             className={cn(
-              "shrink-0 rounded-full border px-2.5 py-1 text-xs font-bold tabular-nums",
+              "shrink-0 rounded-full border px-2.5 py-1 shrink-0 text-sm font-bold tabular-nums",
               hit
-                ? "glass-success text-green-800 dark:text-green-300"
-                : "glass-danger text-red-700 dark:text-red-300"
+                ? "mat-success text-green-800 dark:text-green-300"
+                : "mat-danger text-red-700 dark:text-red-300"
             )}
           >
             {pointsLabel(prediction?.points, isBold)}
@@ -97,7 +75,7 @@ export function TipBreakdownCard({
             ? [
                 {
                   fighterId: prediction.predicted_winner_id,
-                  label: isBold ? "★ Jistotka ×2" : "Tip",
+                  label: isBold ? "Jistotka ×2" : "Tip",
                   tone: "accent" as const,
                 },
               ]
@@ -105,7 +83,7 @@ export function TipBreakdownCard({
         ]}
       />
 
-      <div className="border-t border-black/5 px-4 py-2 text-xs text-neutral-600 dark:border-white/10 dark:text-neutral-300">
+      <div className="border-t border-black/5 px-4 py-3 text-sm text-neutral-600 dark:border-white/10 dark:text-neutral-300">
         {prediction ? (
           <>
             Tvůj tip: {part(methodOk, METHOD_LABELS[prediction.predicted_method])}

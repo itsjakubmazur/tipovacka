@@ -1,9 +1,11 @@
+import { Suspense } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { searchFighters, normalizeQuery } from "@/lib/data/fighter-profile";
 import { PageHeading } from "@/components/ui/page-heading";
+import { FighterBoards } from "@/components/fighters/fighter-boards";
 import { FighterSearchField } from "@/components/fighters/fighter-search-field";
 
 export default async function FightersPage({
@@ -24,32 +26,32 @@ export default async function FightersPage({
   const tooShort = query.length > 0 && normalizeQuery(query).length < 2;
 
   return (
-    <div className="stagger-in flex flex-col gap-4 px-4 py-8">
-      <PageHeading eyebrow="Archiv OKTAGONU">Najít bojovníka</PageHeading>
+    <div className="flex flex-col gap-4 px-4 py-8">
+      <PageHeading facts="Archiv OKTAGONU">Bojovníci</PageHeading>
 
       <FighterSearchField initialQuery={query} />
 
       {!query && (
-        <p className="text-sm text-neutral-500 dark:text-neutral-400">
-          Napiš jméno nebo přezdívku. Diakritika je jedno — „vemola“ najde Vémolu.
-        </p>
+        <Suspense fallback={<div className="mat-surface h-64 animate-pulse rounded-xl border" />}>
+          <FighterBoards />
+        </Suspense>
       )}
 
       {tooShort && (
-        <p className="text-sm text-neutral-500 dark:text-neutral-400">
+        <p className="text-sm text-neutral-600 dark:text-neutral-400">
           Ještě aspoň jedno písmeno.
         </p>
       )}
 
       {query && !tooShort && results.length === 0 && (
-        <div className="glass-surface rounded-xl border p-6 text-center text-neutral-600 dark:text-neutral-400">
+        <div className="mat-surface rounded-xl border p-6 text-center text-neutral-600 dark:text-neutral-400">
           Nikoho takového nemáme. Zkus příjmení — a jestli v OKTAGONU nikdy nenastoupil, tak tu
           opravdu není.
         </div>
       )}
 
       {results.length > 0 && (
-        <ul className="glass-surface divide-y divide-black/5 rounded-xl border dark:divide-white/5">
+        <ul className="mat-surface divide-y divide-black/5 rounded-xl border dark:divide-white/5">
           {results.map((fighter) => (
             <li key={fighter.id}>
               <Link
@@ -82,12 +84,12 @@ export default async function FightersPage({
                     <span className="truncate">{fighter.name}</span>
                   </p>
                   {fighter.nickname && (
-                    <p className="truncate text-xs italic text-neutral-500 dark:text-neutral-400">
+                    <p className="truncate text-xs italic text-neutral-600 dark:text-neutral-400">
                       {`„${fighter.nickname}“`}
                     </p>
                   )}
                 </div>
-                <div className="shrink-0 text-right text-xs text-neutral-500 dark:text-neutral-400">
+                <div className="shrink-0 text-right text-xs text-neutral-600 dark:text-neutral-400">
                   {fighter.fights > 0 && (
                     <p className="tabular-nums">
                       {fighter.fights} {fighter.fights === 1 ? "zápas" : fighter.fights <= 4 ? "zápasy" : "zápasů"}{" "}

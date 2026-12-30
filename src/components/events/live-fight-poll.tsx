@@ -80,7 +80,7 @@ export function LiveFightPoll({
      * painting it behind each name instead says the same thing in one row
      * fewer, and next to the count rather than away from it. */
     <div className="border-b border-black/5 px-4 py-2.5 dark:border-white/10">
-      <p className="flex items-baseline justify-between gap-2 text-[11px] font-medium uppercase text-neutral-500 dark:text-neutral-400">
+      <p className="flex items-baseline justify-between gap-2 text-xs font-medium text-neutral-600 dark:text-neutral-400">
         <span className="truncate">Kdo vezme další zápas?</span>
         {total > 0 && (
           <span className="shrink-0 tabular-nums normal-case">
@@ -100,8 +100,8 @@ export function LiveFightPoll({
             className={cn(
               "relative flex items-center justify-between gap-2 overflow-hidden rounded-xl border px-3 py-1.5 text-sm font-medium transition-colors",
               myVote === side.id
-                ? "glass-accent-soft border-accent"
-                : "glass-pill border hover:border-neutral-400"
+                ? "mat-accent-soft border-accent"
+                : "mat-pill border hover:border-neutral-400"
             )}
           >
             {/* the share, as the button's own fill - aria-hidden because the
@@ -115,7 +115,7 @@ export function LiveFightPoll({
             )}
             <span className="relative truncate">{side.name}</span>
             {total > 0 && (
-              <span className="relative shrink-0 text-xs tabular-nums text-neutral-500 dark:text-neutral-400">
+              <span className="relative shrink-0 text-xs tabular-nums text-neutral-600 dark:text-neutral-400">
                 {side.count}
               </span>
             )}

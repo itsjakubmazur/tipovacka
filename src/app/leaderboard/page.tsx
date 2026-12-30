@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Landmark, ArrowRight } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import {
   getLeaderboardEvents,
@@ -9,9 +9,12 @@ import {
   getSeasonLeaderboard,
 } from "@/lib/data/leaderboard";
 import { cn } from "@/lib/utils";
-import { GLASS_PILL } from "@/lib/pills";
+import { PILL } from "@/lib/pills";
 import { RealtimeRefresh } from "@/components/realtime-refresh";
 import { Confetti } from "@/components/confetti";
+import { getBelt } from "@/lib/data/rivalry";
+import { BeltCard } from "@/components/belt/belt-card";
+import { DuelBoard } from "@/components/duels/duel-board";
 import { HallOfFame } from "@/components/leaderboard/hall-of-fame";
 import { PodiumCard } from "@/components/leaderboard/podium-card";
 import { SeasonCompareList } from "@/components/leaderboard/season-compare-list";
@@ -30,7 +33,7 @@ export default async function LeaderboardPage({
   searchParams: Promise<{ view?: string; eventId?: string }>;
 }) {
   const { view: rawView, eventId: rawEventId } = await searchParams;
-  const view = rawView === "season" ? "season" : rawView === "history" ? "history" : "event";
+  const view = rawView === "season" ? "season" : rawView === "history" ? "history" : rawView === "duels" ? "duels" : "event";
 
   const supabase = await createClient();
 
@@ -46,7 +49,7 @@ export default async function LeaderboardPage({
   if (!events?.length) {
     return (
       <div className="px-4 py-8">
-        <h1 className="text-xl font-bold lg:text-3xl">Žebříček</h1>
+        <h1 className="display-type text-4xl leading-tight">Žebříček</h1>
         <p className="mt-2 text-neutral-600 dark:text-neutral-400">Žádné galavečery zatím nejsou.</p>
       </div>
     );
@@ -65,6 +68,8 @@ export default async function LeaderboardPage({
   const eventLocked =
     selectedEvent.status === "completed" ||
     (selectedEvent.lock_at ? new Date(selectedEvent.lock_at) <= new Date() : false);
+
+  const belt = await getBelt().catch(() => null);
 
   let eventRows: EventLeaderboardRow[] = [];
   let seasonRows: SeasonLeaderboardRow[] = [];
@@ -99,7 +104,7 @@ export default async function LeaderboardPage({
       prevRankByUser.set(userId, rank);
     }
     myFinalRank = eventRows.findIndex((r) => r.user_id === currentUserId) + 1;
-  } else {
+  } else if (view === "season") {
     [seasonRows, seasonOver] = await Promise.all([
       getSeasonLeaderboard(season),
       getIsSeasonOver(season),
@@ -107,7 +112,7 @@ export default async function LeaderboardPage({
   }
 
   return (
-    <div className="stagger-in flex flex-col gap-4 px-4 py-8">
+    <div className="flex flex-col gap-4 px-4 py-8">
       <RealtimeRefresh table="predictions" />
       {view === "event" &&
         selectedEvent.status === "completed" &&
@@ -116,9 +121,11 @@ export default async function LeaderboardPage({
         <Confetti onceKey={`season-win:${season}`} />
       )}
       <PageHeading
-        eyebrow={
+        facts={
           view === "history"
             ? "Napříč sezónami"
+            : view === "duels"
+              ? "Jeden na jednoho"
             : `Sezóna ${season}${
                 view === "event" && eventRows.length > 0
                   ? ` · ${eventRows.length} ${
@@ -135,10 +142,10 @@ export default async function LeaderboardPage({
         Žebříček
       </PageHeading>
 
-      {/* One capsule with a piece of glass sliding between the three views,
+      {/* One capsule with a block sliding between the three views,
           the same control the fight card's section jumper uses - rather than
           three loose pills where the active one turns yellow. */}
-      <div className="glass-floating inline-flex max-w-full rounded-full p-1">
+      <div className="mat-surface inline-flex max-w-full p-1">
         <SegmentedControl
           value={view}
           ariaLabel="Zobrazení žebříčku"
@@ -159,13 +166,14 @@ export default async function LeaderboardPage({
               prefetch: true,
             },
             {
+              key: "duels",
+              label: "Souboje",
+              href: `/leaderboard?view=duels&eventId=${selectedEvent.id}`,
+              prefetch: true,
+            },
+            {
               key: "history",
-              label: (
-                <>
-                  <Landmark className="size-4" />
-                  Síň slávy
-                </>
-              ),
+              label: "Síň slávy",
               href: "/leaderboard?view=history",
               prefetch: true,
             },
@@ -176,7 +184,7 @@ export default async function LeaderboardPage({
       {/* the gala switcher belongs right under the Galavečer tab that turns it
           on, not off in the side rail */}
       {view === "event" && (
-        <div className="glass-floating inline-flex max-w-full rounded-full p-1">
+        <div className="mat-surface inline-flex max-w-full p-1">
           <SegmentedControl
             value={selectedEvent.id}
             size="sm"
@@ -200,27 +208,29 @@ export default async function LeaderboardPage({
         <Link
           href={`/wrapped?season=${season}`}
           className={cn(
-            GLASS_PILL,
+            PILL,
             "flex items-center justify-between px-4 py-3 text-sm font-semibold"
           )}
         >
           Tvoje sezóna {season} v číslech (Wrapped)
-          <ArrowRight className="size-4 text-neutral-400" />
+          <ArrowRight className="size-4 text-neutral-500 dark:text-neutral-400" />
         </Link>
       )}
 
       {view === "history" && <HallOfFame />}
+      {view === "duels" && <DuelBoard season={season} currentUserId={currentUserId} />}
 
-      {view !== "history" && (
+      {(view === "event" || view === "season") && (
         // From lg the board gets the wide column and everything around it -
         // the scoring legend, the gala switcher, the podium - moves into a
         // sticky rail beside it. Below lg the rail is display:contents, so the
         // order stays exactly what it always was on a phone.
         <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)] lg:gap-6">
           <aside className="contents lg:col-start-2 lg:row-start-1 lg:block">
-            <div className="stagger-in flex flex-col gap-4 lg:sticky lg:top-20">
-              {/* first in the rail, so on a phone the ceremony comes before
-                  the scoring legend rather than under it */}
+            {/* On a phone both wrappers dissolve and `order` lays the page out:
+                podium, the board itself, then everything that explains it. */}
+            <div className="contents lg:sticky lg:top-20 lg:flex lg:flex-col lg:gap-4">
+              <div className="order-1 flex flex-col gap-4 empty:hidden">
               {view === "season" && seasonOver && seasonRows.length > 0 && (
                 <PodiumCard
                   key={`season-podium-${season}`}
@@ -236,30 +246,6 @@ export default async function LeaderboardPage({
                   }))}
                 />
               )}
-              <Link
-                href="/pravidla#body"
-                className={cn(GLASS_PILL, "flex items-center justify-between px-4 py-2.5 text-sm font-semibold")}
-              >
-                Jak se počítá skóre
-                <ArrowRight className="ml-auto size-4 text-neutral-400" />
-              </Link>
-              <Disclosure
-                defaultOpen
-                className="glass-surface rounded-xl border text-xs text-neutral-600 dark:text-neutral-400"
-                summaryClassName="p-3 font-semibold text-neutral-700 dark:text-neutral-300"
-                summary="Za co se dávají body"
-              >
-                <div className="flex flex-col gap-1 px-3 pb-3">
-                  <p>Vítěz zápasu: +1 · způsob ukončení: +1 · kolo (nebo „na body”): +1 — tedy max 3 body za zápas.</p>
-                  <p>Jistotka: jeden zápas na galavečer si můžeš označit hvězdičkou — body z něj se ti počítají dvakrát.</p>
-                  <p>Bonus tip Fight of the Night: +2, pokud uhodneš zápas večera.</p>
-                  <p>Perfektní karta: +5, pokud uhodneš vítěze úplně všech zápasů na kartě.</p>
-                  <p>
-                    Při shodě bodů rozhoduje: 1) víc uhodnutých vítězů, 2) perfektní karta, 3) kdo odeslal tipy dřív.
-                  </p>
-                </div>
-              </Disclosure>
-
               {view === "event" && selectedEvent.status === "completed" && eventRows.length >= 1 && (
                 <PodiumCard
                   // without a key React keeps the same DOM nodes across galas, and a
@@ -278,6 +264,8 @@ export default async function LeaderboardPage({
                 />
               )}
 
+              </div>
+              <div className="order-3 flex flex-col gap-4 empty:hidden">
               {view === "event" && replaySteps.length > 0 && myFinalRank > 0 && (
                 <RankJourney
                   key={`journey-${selectedEvent.id}`}
@@ -303,10 +291,37 @@ export default async function LeaderboardPage({
                   currentUserId={currentUserId}
                 />
               )}
+                {view === "season" && <BeltCard />}
+              </div>
+              <div className="order-4 flex flex-col gap-4">
+              <Link
+                href="/pravidla#body"
+                className={cn(PILL, "flex items-center justify-between px-4 py-2.5 text-sm font-semibold")}
+              >
+                Jak se počítá skóre
+                <ArrowRight className="ml-auto size-4 text-neutral-500 dark:text-neutral-400" />
+              </Link>
+              <Disclosure
+                className="mat-surface rounded-xl border text-xs text-neutral-600 dark:text-neutral-400"
+                summaryClassName="p-3 font-semibold text-neutral-700 dark:text-neutral-300"
+                summary="Za co se dávají body"
+              >
+                <div className="flex flex-col gap-1 px-3 pb-3">
+                  <p>Vítěz zápasu: +1 · způsob ukončení: +1 · kolo (nebo „na body”): +1 — tedy max 3 body za zápas.</p>
+                  <p>Jistotka: jeden zápas na galavečer si můžeš označit hvězdičkou — body z něj se ti počítají dvakrát.</p>
+                  <p>Zápas večera: +2, když ho trefíš.</p>
+                  <p>Perfektní karta: +5, pokud uhodneš vítěze úplně všech zápasů na kartě.</p>
+                  <p>
+                    Při shodě bodů rozhoduje: 1) víc uhodnutých vítězů, 2) perfektní karta, 3) kdo odeslal tipy dřív.
+                  </p>
+                </div>
+              </Disclosure>
+
+              </div>
             </div>
           </aside>
 
-          <div className="stagger-in flex flex-col gap-2 lg:col-start-1 lg:row-start-1 lg:min-w-0">
+          <div className="order-2 flex flex-col gap-2 lg:col-start-1 lg:row-start-1 lg:min-w-0">
             {view === "event" && eventRows.length === 0 && (
               <p className="text-neutral-600 dark:text-neutral-400">Zatím nikdo nemá tipy na tento galavečer.</p>
             )}
@@ -325,13 +340,14 @@ export default async function LeaderboardPage({
                 eventId={selectedEvent.id}
                 totalFights={totalFights}
                 currentUserId={currentUserId}
+                beltHolderId={belt?.holderId}
                 locked={eventLocked}
               />
               </SlideOnChange>
             )}
 
             {view === "season" && seasonRows.length > 0 && (
-              <SeasonCompareList rows={seasonRows} season={season} currentUserId={currentUserId} />
+              <SeasonCompareList rows={seasonRows} season={season} currentUserId={currentUserId} beltHolderId={belt?.holderId} />
             )}
           </div>
         </div>

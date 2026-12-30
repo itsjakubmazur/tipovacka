@@ -24,7 +24,7 @@ export function FightStatsPanel({ fight, stats }: { fight: Fight; stats: FightSt
       {/* The two names are the legend - identity never rests on the colour
           alone, and each bar also grows from the centre towards its own
           fighter's side, the way the whole card is laid out. */}
-      <div className="mb-2 flex items-baseline justify-between gap-2 text-[11px] font-bold uppercase tracking-wide">
+      <div className="mb-2 flex items-baseline justify-between gap-2 text-xs font-bold">
         <span className="flex min-w-0 items-center gap-1.5">
           <span aria-hidden className="size-2 shrink-0 rounded-full bg-accent" />
           <span className="truncate text-neutral-600 dark:text-neutral-300">
@@ -50,7 +50,7 @@ export function FightStatsPanel({ fight, stats }: { fight: Fight; stats: FightSt
             <div key={row.label} className="grid grid-cols-[2.5rem_1fr_2.5rem] items-center gap-2">
               <dd className="text-right text-xs font-bold tabular-nums">{row.a}</dd>
               <div className="flex flex-col items-center gap-0.5">
-                <dt className="text-[10px] uppercase tracking-wide text-neutral-500 dark:text-neutral-400">
+                <dt className="text-xs text-neutral-600 dark:text-neutral-400">
                   {row.label}
                 </dt>
                 {/* Two tracks meeting in the middle, each bar anchored to the
@@ -72,7 +72,7 @@ export function FightStatsPanel({ fight, stats }: { fight: Fight; stats: FightSt
           vedle sebe drží stejné stranování jako celá karta. */}
       {maps && (
         <div className="mt-3 border-t border-black/5 pt-3 dark:border-white/10">
-          <p className="mb-2 text-center text-[10px] uppercase tracking-wide text-neutral-500 dark:text-neutral-400">
+          <p className="mb-2 text-center text-xs text-neutral-600 dark:text-neutral-400">
             Zásahy podle oblasti
           </p>
           <StrikeComparison a={stats.a.targets} b={stats.b.targets} />

@@ -1,7 +1,21 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import { emojiReady, emojiSpriteStyle } from "@/lib/emoji-mart-init";
+
+let loaded = false;
+void emojiReady.then(() => {
+  loaded = true;
+});
+const onLoaded = (notify: () => void) => {
+  let cancelled = false;
+  void emojiReady.then(() => {
+    if (!cancelled) notify();
+  });
+  return () => {
+    cancelled = true;
+  };
+};
 
 /** Renders a single emoji as an Apple-style image (self-hosted, see
  * emoji-mart-init.ts) instead of plain unicode text - Android's own
@@ -13,20 +27,10 @@ import { emojiReady, emojiSpriteStyle } from "@/lib/emoji-mart-init";
  * Drawn from the spritesheet rather than a per-emoji <img>: one 4 MB
  * file the browser caches once, instead of 3 667 individual PNGs. */
 export function EmojiGlyph({ native, size = 18 }: { native: string; size?: number }) {
-  // Sync on every render after the dataset has loaded, so a thread full
-  // of reactions paints its glyphs immediately rather than flashing the
-  // system font for a tick.
-  const [style, setStyle] = useState(() => emojiSpriteStyle(native, size));
-
-  useEffect(() => {
-    let cancelled = false;
-    void emojiReady.then(() => {
-      if (!cancelled) setStyle(emojiSpriteStyle(native, size));
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [native, size]);
+  // The server always has the dataset, a phone opening the page not yet:
+  // both have to start from the plain character or hydration fails.
+  const ready = useSyncExternalStore(onLoaded, () => loaded, () => false);
+  const style = ready ? emojiSpriteStyle(native, size) : null;
 
   if (!style) {
     return (

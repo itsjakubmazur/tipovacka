@@ -3,7 +3,6 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { cn } from "@/lib/utils";
-import { useSettling } from "@/lib/use-settling";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 
 /** how far under the app header a heading has to travel before that segment
@@ -43,8 +42,6 @@ export function SegmentJump({
     ratio: 0,
   });
   const [visible, setVisible] = useState(!floating);
-  // glass goes flat while this moves - see useSettling
-  const settling = useSettling(visible);
 
   // false while rendering on the server and through hydration, true after -
   // there's no document to portal into until then
@@ -128,7 +125,7 @@ export function SegmentJump({
 
   if (floating) {
     // Through a portal on purpose: in the page it would be a child of
-    // .stagger-in, whose children animate with a transform, and a transformed
+    // ., whose children animate with a transform, and a transformed
     // ancestor makes position:fixed resolve against *it* rather than the
     // viewport.
     if (!mounted) return null;
@@ -144,8 +141,7 @@ export function SegmentJump({
       >
         <div
           className={cn(
-            "glass-floating max-w-full rounded-full p-1 transition-[opacity,transform] duration-300 ease-out motion-reduce:transition-none",
-            settling && "glass-settling",
+            "mat-surface max-w-full p-1 transition-[opacity,transform] duration-300 ease-out motion-reduce:transition-none",
             visible
               ? "pointer-events-auto translate-y-0 scale-100 opacity-100"
               : "-translate-y-3 scale-95 opacity-0"
@@ -160,9 +156,9 @@ export function SegmentJump({
 
   return (
     <div className={cn("sticky z-30 -mx-4 px-4 py-1", BAR_TOP, className)}>
-      {/* the same glass capsule as the floating shape - it sticks over the
+      {/* the same bar as the floating shape - it sticks over the
           cards as you scroll, so it needs a backdrop of its own */}
-      <div className="glass-floating inline-block max-w-full rounded-full p-1">
+      <div className="mat-surface inline-block max-w-full p-1">
         {bar}
       </div>
     </div>

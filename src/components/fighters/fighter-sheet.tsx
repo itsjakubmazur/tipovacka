@@ -57,28 +57,28 @@ export function FighterSheet({ fighter, onClose }: { fighter: Fighter; onClose: 
         fighter={fighter}
         history={history}
         record={record}
-        className="pr-8"
+        className="-mx-5 -mt-5"
       />
 
       {fighter.bio && (
-        <p className="text-xs leading-relaxed text-neutral-600 dark:text-neutral-400">{fighter.bio}</p>
+        <p className="text-sm leading-relaxed text-neutral-600 dark:text-neutral-400">{fighter.bio}</p>
       )}
 
       <div>
-        <h3 className="mb-2 text-xs font-bold uppercase tracking-wide text-neutral-500 dark:text-neutral-400">
+        <h3 className="display-type mb-2 text-2xl leading-tight">
           Zápasy v OKTAGONU
         </h3>
 
         {history === null && !failed && (
-          <p className="text-sm text-neutral-500 dark:text-neutral-400">Načítám…</p>
+          <p className="text-sm text-neutral-600 dark:text-neutral-400">Načítám…</p>
         )}
         {failed && (
-          <p className="text-sm text-neutral-500 dark:text-neutral-400">
+          <p className="text-sm text-neutral-600 dark:text-neutral-400">
             Historii se nepodařilo načíst.
           </p>
         )}
         {history && history.length === 0 && (
-          <p className="text-sm text-neutral-500 dark:text-neutral-400">
+          <p className="text-sm text-neutral-600 dark:text-neutral-400">
             Tady zatím nic — buď je to jeho premiéra v OKTAGONU, nebo se historie ještě nestihla
             natáhnout.
           </p>
@@ -93,7 +93,7 @@ export function FighterSheet({ fighter, onClose }: { fighter: Fighter; onClose: 
           tady, ne místo toho, co si otevřel. */}
       <Link
         href={`/fighters/${fighter.id}`}
-        className="inline-flex items-center gap-1.5 text-sm font-medium text-yellow-600 outline-none transition-colors hover:text-yellow-700 focus-visible:ring-2 focus-visible:ring-accent dark:text-accent dark:hover:text-yellow-300"
+        className="inline-flex items-center gap-1.5 text-sm font-medium text-yellow-700 outline-none transition-colors hover:text-yellow-700 focus-visible:ring-2 focus-visible:ring-accent dark:text-accent dark:hover:text-yellow-300"
       >
         Celý profil bojovníka
         <ArrowRight className="size-4" />

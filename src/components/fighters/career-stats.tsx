@@ -22,8 +22,8 @@ export function CareerStatsPanel({ career }: { career: CareerStats }) {
   ].filter((tile) => tile.value > 0 || tile.label === "Zásahy");
 
   return (
-    <div className="glass-surface flex flex-col gap-4 rounded-xl border p-4">
-      <p className="text-xs text-neutral-500 dark:text-neutral-400">
+    <div className="mat-surface flex flex-col gap-4 rounded-xl border p-4">
+      <p className="text-xs text-neutral-600 dark:text-neutral-400">
         Tracking má data u{" "}
         <span className="font-bold tabular-nums text-black dark:text-white">{career.fights}</span>{" "}
         {career.fights === 1 ? "zápasu" : "zápasů"}. U starších galavečerů neběžel, takže tohle
@@ -33,12 +33,12 @@ export function CareerStatsPanel({ career }: { career: CareerStats }) {
       <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {tiles.map((tile) => (
           <div key={tile.label} className="flex flex-col">
-            <dd className="text-2xl font-bold tabular-nums leading-none">{tile.value}</dd>
-            <dt className="mt-1 text-[11px] uppercase tracking-wide text-neutral-500 dark:text-neutral-400">
+            <dd className="display-type text-3xl leading-tight tabular-nums">{tile.value}</dd>
+            <dt className="mt-1 text-xs text-neutral-600 dark:text-neutral-400">
               {tile.label}
             </dt>
             {tile.hint && (
-              <dd className="text-[11px] tabular-nums text-neutral-500 dark:text-neutral-400">
+              <dd className="text-xs tabular-nums text-neutral-600 dark:text-neutral-400">
                 {tile.hint}
               </dd>
             )}
@@ -48,7 +48,7 @@ export function CareerStatsPanel({ career }: { career: CareerStats }) {
 
       {hasStrikeMap(career.targets) && (
         <div className="border-t border-black/5 pt-4 dark:border-white/10">
-          <p className="mb-2 text-[11px] uppercase tracking-wide text-neutral-500 dark:text-neutral-400">
+          <p className="mb-2 text-xs text-neutral-600 dark:text-neutral-400">
             Kam mířil
           </p>
           <StrikeMap targets={career.targets} />

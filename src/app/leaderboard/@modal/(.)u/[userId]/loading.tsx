@@ -10,7 +10,7 @@ export default function Loading() {
         <span className="brand-loader whitespace-nowrap text-2xl font-bold tracking-tight">
           OKTAGON GARÁŽ
         </span>
-        <span className="text-xs font-semibold uppercase tracking-[0.3em] text-neutral-400 dark:text-neutral-500">
+        <span className="text-xs font-semibold tracking-[0.3em] text-neutral-600 dark:text-neutral-400">
           Tipovačka
         </span>
       </div>

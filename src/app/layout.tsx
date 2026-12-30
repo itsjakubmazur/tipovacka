@@ -1,9 +1,10 @@
 import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Anton, Geist, Geist_Mono } from "next/font/google";
 import { ThemeProvider } from "next-themes";
 import "./globals.css";
+import { AppExtras } from "@/components/app-extras";
 import { NavBar } from "@/components/nav-bar";
 import { PushPromptBanner } from "@/components/push/push-prompt-banner";
 import { BankAccountPromptBanner } from "@/components/profile/bank-account-prompt-banner";
@@ -17,7 +18,7 @@ import { PageTransition } from "@/components/page-transition";
  * instant so the splash/loader shows as early as possible. */
 function NavBarFallback() {
   return (
-    <header className="glass-floating glass-chrome sticky top-0 z-40">
+    <header className="mat-floating mat-chrome sticky top-0 z-40">
       <div className="mx-auto flex h-14 max-w-3xl items-center justify-between px-4 lg:max-w-5xl xl:max-w-6xl">
         <Link href="/" className="whitespace-nowrap font-bold tracking-tight text-white">
           OKTAGON <span className="text-accent">GARÁŽ</span>
@@ -30,19 +31,28 @@ function NavBarFallback() {
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
-  subsets: ["latin"],
+  subsets: ["latin", "latin-ext"],
 });
 
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
-  subsets: ["latin"],
+  subsets: ["latin", "latin-ext"],
+});
+
+/** The display face: a condensed poster type for gala titles, big numbers and
+ * Wrapped. latin-ext carries the Czech diacritics. */
+const display = Anton({
+  variable: "--font-wrapped",
+  subsets: ["latin", "latin-ext"],
+  weight: "400",
+  display: "swap",
 });
 
 export const metadata: Metadata = {
   title: "OKTAGON GARÁŽ Tipovačka",
   description: "Tipovačka na galavečery OKTAGON MMA",
   appleWebApp: {
-    title: "OKTAGON GARÁŽ Tipovačka",
+    title: "Tipovačka",
     statusBarStyle: "black",
   },
 };
@@ -63,7 +73,7 @@ export default function RootLayout({
   return (
     <html
       lang="cs"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} ${display.variable} h-full antialiased`}
       suppressHydrationWarning
     >
       <body className="flex min-h-[100dvh] flex-col bg-background text-foreground">
@@ -79,6 +89,9 @@ export default function RootLayout({
             <PageTransition>{children}</PageTransition>
           </main>
           <InstallPrompt />
+          <Suspense fallback={null}>
+            <AppExtras />
+          </Suspense>
         </ThemeProvider>
       </body>
     </html>

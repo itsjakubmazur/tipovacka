@@ -2,21 +2,21 @@
 
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { Badge } from "@/components/ui/badge";
 import { FightMatchup } from "@/components/predictions/fight-matchup";
 import { cn } from "@/lib/utils";
-import { weightClassLabel } from "@/lib/weight-classes";
-import { GLASS_PILL } from "@/lib/pills";
+import { shortDateTime } from "@/lib/format-date";
+import { FightLabel } from "@/components/fights/fight-label";
 import { Reveal } from "@/components/ui/reveal";
 import { METHOD_LABELS } from "@/lib/method-labels";
 import { pointsLabel } from "@/lib/score-breakdown";
-import { X, ChevronDown, Star, HelpCircle, Check, TriangleAlert } from "lucide-react";
+import { X, ChevronDown, CloudOff, Star, HelpCircle, Check, TriangleAlert } from "lucide-react";
 import { persistTip } from "@/lib/persist-tip";
-import { FighterForm } from "@/components/fighters/fighter-form";
+import { dequeueTip, queuedTip, TIP_QUEUE_EVENT } from "@/lib/tip-queue";
 import { FighterSheet } from "@/components/fighters/fighter-sheet";
-import { FightPreview, hasFightPreview } from "@/components/fights/fight-preview";
+import { TaleOfTape } from "@/components/fights/tale-of-tape";
+import { FightPreview } from "@/components/fights/fight-preview";
 import { FightStatsPanel, hasAnyStats } from "@/components/fights/fight-stats-panel";
-import { describeHistoryResult, formatOktagonRecord } from "@/lib/fighter-history";
+import { describeHistoryResult } from "@/lib/fighter-history";
 import type { FighterCardSummary, PreviousMeeting } from "@/lib/data/card-extras";
 import type { Fight, Fighter, FightStats, Method, Prediction } from "@/lib/types";
 
@@ -42,15 +42,16 @@ function Pill({
       onClick={onClick}
       aria-pressed={active}
       className={cn(
-        // the press is the whole feedback loop for tipping - let the pill give
-        "rounded-full px-3 py-1.5 text-sm font-medium transition-transform duration-150 active:scale-95 disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none motion-reduce:active:scale-100",
-        !active
-          ? GLASS_PILL
-          : outcome === "hit"
-            ? "border border-green-600 bg-green-600/20 font-semibold text-green-800 dark:border-green-500 dark:text-green-300"
-            : outcome === "miss"
-              ? "border border-red-500/70 bg-red-500/15 font-semibold text-red-700 dark:text-red-300"
-              : "glass-accent border"
+        "flex min-h-12 items-center justify-center rounded-sm px-2 text-sm font-semibold outline-none transition-[background-color,color,transform] duration-150 focus-visible:ring-2 focus-visible:ring-foreground motion-reduce:transition-none",
+        !disabled && "active:scale-[0.97]",
+        outcome === "hit"
+          ? "mat-green"
+          : outcome === "miss"
+            ? "mat-danger text-red-800 line-through dark:text-red-300"
+            : active
+              ? "mat-accent"
+              : "bg-raised text-foreground",
+        disabled && !active && "opacity-45"
       )}
     >
       {children}
@@ -58,54 +59,35 @@ function Pill({
   );
 }
 
-/** Who tipped whom, spelled out.
- *
- * This used to collapse behind a chevron, on the reasoning that a list of
- * names under every fighter would eat two lines on a fourteen-fight card.
- * True in the abstract, wrong for this group: there are about a dozen of us,
- * so the list is one or two short lines - and it only ever renders once
- * tipping is locked, which is exactly the moment everyone wants to see who
- * went where. A tap to reveal what is only ever a handful of nicknames is a
- * tap for nothing.
- *
- * The consensus itself is still only fetched after lock (see
- * getEventShared), so there is no window in which this could leak a pick
- * while tips are open. */
-function ConsensusChip({
-  names,
-  total,
-  label,
-  align = "left",
-}: {
-  names: string[];
-  total: number;
-  /** whose share this is - the chips sit side by side now, one per fighter */
-  label: string;
-  align?: "left" | "right";
-}) {
-  if (names.length === 0 || total === 0) return null;
-
+/** How the party split, and who stood where. Names are spelled out: there are
+ * about fifteen of us, so it is a line or two, and it is exactly what everyone
+ * wants to see. Only ever fetched after the lock, so it cannot leak a pick. */
+function PartySplit({ a, b, pickedSide }: { a: string[]; b: string[]; pickedSide: "a" | "b" | null }) {
+  const total = a.length + b.length;
+  if (total === 0) return null;
+  const share = Math.round((a.length / total) * 100);
   return (
-    <div
-      className={cn("flex min-w-0 flex-col gap-0.5", align === "right" ? "items-end" : "items-start")}
-    >
-      <p
-        className={cn(
-          "flex max-w-full items-baseline gap-1 text-[11px] font-medium text-neutral-500 dark:text-neutral-300",
-          align === "right" && "justify-end"
+    <div className="border-t border-line px-4 py-3">
+      <div className="flex items-end justify-between gap-3">
+        <span className="display-type text-2xl leading-none tabular-nums">{share} %</span>
+        <span className="pb-0.5 text-sm text-neutral-600 dark:text-neutral-400">Jak tipovala parta</span>
+        <span className="display-type text-2xl leading-none tabular-nums">{100 - share} %</span>
+      </div>
+      <div className="mt-2 flex h-2.5 gap-1" aria-hidden>
+        {([["a", share], ["b", 100 - share]] as const).map(([side, width]) =>
+          width > 0 ? (
+            <span
+              key={side}
+              style={{ width: `${width}%` }}
+              className={pickedSide === side ? "bg-accent" : "bg-neutral-400 dark:bg-neutral-500"}
+            />
+          ) : null
         )}
-      >
-        <span className="truncate">{label.split(" ").pop()}</span>
-        <span className="whitespace-nowrap">{Math.round((names.length / total) * 100)} %</span>
-      </p>
-      <p
-        className={cn(
-          "text-[11px] leading-snug text-neutral-500 dark:text-neutral-400",
-          align === "right" && "text-right"
-        )}
-      >
-        {names.join(", ")}
-      </p>
+      </div>
+      <div className="mt-2 grid grid-cols-2 gap-4 text-sm leading-snug text-neutral-600 dark:text-neutral-300">
+        <p>{a.join(", ") || "Nikdo"}</p>
+        <p className="text-right">{b.join(", ") || "Nikdo"}</p>
+      </div>
     </div>
   );
 }
@@ -154,8 +136,7 @@ export function FightTipCard({
   );
   const [isBold, setIsBold] = useState(initialIsBold ?? false);
   const [boldHelpOpen, setBoldHelpOpen] = useState(false);
-  const [biosOpen, setBiosOpen] = useState(false);
-  const [statsOpen, setStatsOpen] = useState(false);
+  const [detail, setDetail] = useState<"tape" | "stats" | null>(null);
   const [sheetFighter, setSheetFighter] = useState<Fighter | null>(null);
   const [saving, setSaving] = useState(false);
   const [flash, setFlash] = useState(false);
@@ -164,6 +145,21 @@ export function FightTipCard({
   // in the last hour before lock. Server value first, then whatever we just saved.
   const [savedAt, setSavedAt] = useState<string | null>(initialPrediction?.updated_at ?? null);
   const [error, setError] = useState<string | null>(null);
+  // tipped without signal: kept in the phone until TipQueueSync sends it
+  const [waiting, setWaiting] = useState(false);
+  useEffect(() => {
+    function restore() {
+      const tip = queuedTip("tip", fight.id, userId);
+      setWaiting(tip !== null);
+      if (tip?.kind !== "tip") return;
+      setWinnerId(tip.winnerId);
+      setMethod(tip.method);
+      setRound(tip.round);
+    }
+    restore();
+    window.addEventListener(TIP_QUEUE_EVENT, restore);
+    return () => window.removeEventListener(TIP_QUEUE_EVENT, restore);
+  }, [fight.id, userId]);
 
   // only one bold pick per event - when another card takes it, this
   // one has to visually let go without a server roundtrip
@@ -219,7 +215,7 @@ export function FightTipCard({
 
     setSaving(true);
     setError(null);
-    const { error } = await persistTip({
+    const { error, queued } = await persistTip({
       userId,
       fightId: fight.id,
       winnerId: next.winnerId,
@@ -235,7 +231,8 @@ export function FightTipCard({
     setFlash(true);
     setTimeout(() => setFlash(false), 700);
     setSaved(true);
-    setSavedAt(new Date().toISOString());
+    setWaiting(queued);
+    if (!queued) setSavedAt(new Date().toISOString());
     setTimeout(() => setSaved(false), 1500);
     window.dispatchEvent(
       new CustomEvent("tip-state-changed", { detail: { fightId: fight.id, tipped: true } })
@@ -282,6 +279,7 @@ export function FightTipCard({
       .eq("user_id", userId)
       .eq("fight_id", fight.id);
     setSaving(false);
+    if (!error) dequeueTip("tip", fight.id, userId);
     if (error) {
       setError("Smazání se nepodařilo.");
       return;
@@ -343,46 +341,9 @@ export function FightTipCard({
       })()
     : null;
   return (
-    <div
-      className={cn(
-        "overflow-hidden rounded-xl border shadow-lg shadow-black/20 transition-shadow hover:shadow-xl dark:shadow-black/60",
-        flash && "animate-tip-saved",
-        // the ring outlasts the pulse, so "it's in" is still readable a second
-        // later when you look back up from the pills
-        saved && "ring-2 ring-green-500/40",
-        voided
-          ? "glass-danger"
-          : "glass-surface border"
-      )}
-    >
-      {/* One header row, not two. Main event and jistotka sit at opposite ends;
-          the weight class moved down to sit over the names, where it labels
-          the matchup instead of floating among unrelated chips. */}
-      <div className="flex min-h-[2.75rem] items-center justify-between gap-2 border-b border-black/5 px-3 py-2 dark:border-white/10">
-        <div className="flex min-w-0 items-center gap-x-2">
-          {fight.is_main_event && fight.is_title_fight ? (
-            <Badge variant="accent" className="shrink-0">Main event · titul</Badge>
-          ) : fight.is_title_fight ? (
-            <Badge variant="accent" className="shrink-0">Titulový zápas</Badge>
-          ) : fight.is_main_event ? (
-            <Badge variant="default" className="shrink-0">Main event</Badge>
-          ) : null}
-          {voided && <Badge variant="outline" className="shrink-0">Zrušeno / NC</Badge>}
-          {/* Two men who have already fought each other is the single most
-              useful thing the history knows at tipping time - it belongs on
-              the card, not three taps deep. */}
-          {!voided && previousMeeting && (
-            <Badge variant="info" className="shrink-0" title={previousMeetingHint ?? undefined}>
-              Odveta
-            </Badge>
-          )}
-          {!voided && hasTba && <Badge variant="outline" className="shrink-0">Soupeři ještě nejsou známí</Badge>}
-          {fight.weight_class && (
-            <span className="truncate text-[11px] font-semibold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
-              {weightClassLabel(fight.weight_class)}
-            </span>
-          )}
-        </div>
+    <div className={cn("cut bg-surface", flash && "animate-tip-saved")}>
+      <div className="flex min-h-12 items-center justify-between gap-3 px-4 py-2">
+        <FightLabel fight={fight} rematch={Boolean(previousMeeting)} />
 
         {/* Graded: the points live here rather than in a full-width bar of
             their own. The jistotka badge is not repeated - the tag on the
@@ -390,10 +351,10 @@ export function FightTipCard({
         {graded ? (
           <span
             className={cn(
-              "shrink-0 rounded-full border px-2.5 py-1 text-xs font-bold tabular-nums",
+              "points-pop shrink-0 rounded-full border px-2.5 py-1 text-sm font-bold tabular-nums",
               hit
-                ? "glass-success text-green-800 dark:text-green-300"
-                : "glass-danger text-red-700 dark:text-red-300"
+                ? "mat-success text-green-800 dark:text-green-300"
+                : "mat-danger text-red-700 dark:text-red-300"
             )}
           >
             {pointsLabel(initialPrediction?.points, isBold)}
@@ -401,15 +362,15 @@ export function FightTipCard({
         ) : effectiveLocked ? (
           isBold ? (
             voided ? (
-              <Badge variant="outline" className="gap-1">
+              <span className="flex shrink-0 items-center gap-1 text-sm">
                 <Star className="size-3" />
                 Jistotka se nezapočítala
-              </Badge>
+              </span>
             ) : (
-              <Badge variant="accent" className="gap-1">
+              <span className="mat-accent flex shrink-0 items-center gap-1 px-2.5 py-1 text-sm font-semibold">
                 <Star className="size-3" fill="currentColor" />
                 Jistotka ×2
-              </Badge>
+              </span>
             )
           ) : null
         ) : eventId && winnerId ? (
@@ -418,9 +379,9 @@ export function FightTipCard({
               type="button"
               onClick={toggleBold}
               className={cn(
-                "flex items-center gap-1 text-xs font-medium transition-colors",
+                "hit-area flex items-center gap-1 text-sm font-semibold transition-colors",
                 isBold
-                  ? "text-yellow-600 dark:text-accent"
+                  ? "text-yellow-700 dark:text-accent"
                   : "text-neutral-500 hover:text-yellow-600 dark:text-neutral-300 dark:hover:text-accent"
               )}
             >
@@ -431,7 +392,7 @@ export function FightTipCard({
               type="button"
               onClick={() => setBoldHelpOpen((v) => !v)}
               aria-label="Co je jistotka?"
-              className="text-neutral-400 hover:text-neutral-600 dark:text-neutral-500 dark:hover:text-neutral-300"
+              className="text-neutral-600 hover:text-black dark:text-neutral-400 dark:hover:text-white"
             >
               <HelpCircle className="size-3.5" />
             </button>
@@ -444,7 +405,7 @@ export function FightTipCard({
                   onClick={() => setBoldHelpOpen(false)}
                   className="fixed inset-0 z-10 cursor-default"
                 />
-                <div className="glass-panel absolute right-0 top-full z-20 mt-1.5 w-60 max-w-[calc(100vw-2rem)] rounded-xl border p-3 text-xs leading-relaxed text-neutral-600 dark:text-neutral-300">
+                <div className="mat-panel absolute right-0 top-full z-20 mt-1.5 w-60 max-w-[calc(100vw-2rem)] rounded-xl border p-3 text-xs leading-relaxed text-neutral-600 dark:text-neutral-300">
                   <span className="font-semibold text-neutral-800 dark:text-neutral-100">Jistotka:</span>{" "}
                   jeden zápas na galavečer si můžeš označit hvězdičkou a body z něj se ti počítají
                   dvakrát. Dej ji tam, kde si nejvíc věříš.
@@ -458,25 +419,15 @@ export function FightTipCard({
       <FightMatchup
         fight={fight}
         revealIndex={revealIndex}
-        hint={!effectiveLocked && !winnerId ? "Ťukni na svého favorita" : undefined}
+        // said once, on the first card - by the second one you know
+        hint={!effectiveLocked && !winnerId && revealIndex === 0 ? "Ťukni na svého favorita" : undefined}
         onPick={effectiveLocked ? undefined : selectWinner}
         highlight={winnerId ? [{ fighterId: winnerId, tone: "accent" }] : undefined}
-        tags={[
-          ...(winnerId
-            ? [
-                {
-                  fighterId: winnerId,
-                  label: isBold ? "★ Jistotka ×2" : "Tvůj tip",
-                  tone: "accent" as const,
-                },
-              ]
-            : []),
-        ]}
       />
 
-      <div className="flex flex-col gap-3 px-4 pb-3 pt-3">
+      <div className="flex flex-col gap-1.5 p-3">
         <div>
-          <div className="flex flex-wrap gap-2">
+          <div className="grid grid-cols-3 gap-1.5">
             {(Object.keys(METHOD_LABELS) as Method[]).map((m) => (
               <Pill
                 key={m}
@@ -510,17 +461,7 @@ export function FightTipCard({
           </p>
         ) : method ? (
           <div>
-            <p
-              className={cn(
-                "mb-1.5 text-xs font-medium uppercase",
-                tipInProgress && round === null
-                  ? "text-yellow-700 dark:text-accent"
-                  : "text-neutral-500 dark:text-neutral-300"
-              )}
-            >
-              Kolo
-            </p>
-            <div className="flex flex-wrap gap-2">
+            <div className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${fight.rounds}, minmax(0, 1fr))` }}>
               {Array.from({ length: fight.rounds }, (_, i) => i + 1).map((r) => (
                 <Pill
                   key={r}
@@ -529,7 +470,7 @@ export function FightTipCard({
                   outcome={round === r ? roundOutcome : undefined}
                   onClick={() => selectRound(r)}
                 >
-                  {r}.
+                  {r}. kolo
                 </Pill>
               ))}
             </div>
@@ -540,7 +481,7 @@ export function FightTipCard({
           <button
             type="button"
             onClick={clearTip}
-            className="flex items-center gap-1 self-start text-xs font-medium text-neutral-500 hover:text-red-600 dark:text-neutral-300"
+            className="hit-area flex items-center gap-1 self-start text-xs font-medium text-neutral-600 hover:text-red-600 dark:text-neutral-300"
           >
             <X className="size-3.5" />
             Smazat tip
@@ -548,147 +489,64 @@ export function FightTipCard({
         )}
       </div>
 
-      {/* One footer row, not two: each fighter's share on its own side and the
-          medallions on a button between them. Both were a whole row of card
-          for a handful of words. */}
-      {(() => {
-        // A fighter with no bio can still have a record and a run of results,
-        // and that is the half of this panel people actually came for.
-        const withInfo = [fighterA, fighterB].filter(
-          (f) => !f.is_tba && (f.bio || (history?.[f.id]?.form.length ?? 0) > 0)
-        );
-        const showStats = hasAnyStats(stats);
-        const showPreview = hasFightPreview(fight);
-        const showAbout = withInfo.length > 0 || Boolean(previousMeetingHint) || showPreview;
-        const total = consensus
-          ? consensus.fighterANames.length + consensus.fighterBNames.length
-          : 0;
-        if (!showAbout && total === 0 && !showStats) return null;
-        return (
-          <div className="border-t border-black/5 dark:border-white/10">
-            <div className="grid grid-cols-[1fr_auto_1fr] items-start gap-2 px-4 py-2">
-              {consensus ? (
-                <ConsensusChip names={consensus.fighterANames} total={total} label={fighterA.name} />
-              ) : (
-                <span />
-              )}
-              {showAbout || showStats ? (
-                <span className="flex shrink-0 items-center gap-3 justify-self-center self-start">
-                  {showAbout && (
-                    <button
-                      type="button"
-                      onClick={() => setBiosOpen((v) => !v)}
-                      aria-expanded={biosOpen}
-                      aria-label="O zápase"
-                      className="flex items-center gap-0.5 text-[11px] font-semibold uppercase tracking-wide text-neutral-500 transition-colors hover:text-neutral-800 dark:text-neutral-400 dark:hover:text-white"
-                    >
-                      Zápas
-                      <ChevronDown
-                        className={cn(
-                          "size-3 transition-transform duration-500 ease-out motion-reduce:transition-none",
-                          biosOpen && "rotate-180"
-                        )}
-                      />
-                    </button>
-                  )}
-                  {showStats && (
-                    <button
-                      type="button"
-                      onClick={() => setStatsOpen((v) => !v)}
-                      aria-expanded={statsOpen}
-                      className="flex items-center gap-0.5 text-[11px] font-semibold uppercase tracking-wide text-neutral-500 transition-colors hover:text-neutral-800 dark:text-neutral-400 dark:hover:text-white"
-                    >
-                      Statistiky
-                      <ChevronDown
-                        className={cn(
-                          "size-3 transition-transform duration-500 ease-out motion-reduce:transition-none",
-                          statsOpen && "rotate-180"
-                        )}
-                      />
-                    </button>
-                  )}
-                </span>
-              ) : (
-                <span />
-              )}
-              {consensus ? (
-                <ConsensusChip
-                  names={consensus.fighterBNames}
-                  total={total}
-                  label={fighterB.name}
-                  align="right"
-                />
-              ) : (
-                <span />
-              )}
-            </div>
-            <Reveal open={biosOpen}>
-              {previousMeetingHint && (
-                // The badge in the header is the signal; this is the fact.
-                // A `title` tooltip would never be seen - nine out of ten
-                // people here are on a phone.
-                <p className="px-4 pb-2 text-xs text-neutral-600 dark:text-neutral-300">
-                  <span className="font-semibold">Už se potkali.</span> {previousMeetingHint}
-                </p>
-              )}
-              {showPreview && (
-                <div className="px-4 pb-4">
-                  <FightPreview fight={fight} />
-                </div>
-              )}
-              <div className="grid gap-4 px-4 pb-3 sm:grid-cols-2">
-                {withInfo.map((f) => {
-                  const summary = history?.[f.id];
-                  return (
-                    <div key={f.id}>
-                      {/* The name is the way in to everything else we know
-                          about him. Deliberately here and not on the photo
-                          above: up there the whole half of the card is the
-                          pick target, and tipping fast beats a second tap
-                          target competing with it. */}
-                      <button
-                        type="button"
-                        onClick={() => setSheetFighter(f)}
-                        className="mb-1 flex items-center gap-1 text-xs font-semibold underline decoration-dotted underline-offset-2 transition-colors hover:text-black dark:hover:text-white"
-                      >
-                        {f.name}
-                        <ChevronDown className="size-3 -rotate-90" aria-hidden />
-                      </button>
-                      {summary && summary.record.total > 0 && (
-                        <div className="mb-1.5 flex flex-wrap items-center gap-2">
-                          <span className="text-[11px] uppercase tracking-wide text-neutral-500 dark:text-neutral-400">
-                            V OKTAGONU{" "}
-                            <span className="font-bold tabular-nums text-black dark:text-white">
-                              {formatOktagonRecord(summary.record)}
-                            </span>
-                          </span>
-                          <FighterForm form={summary.form} />
-                        </div>
-                      )}
-                      {f.bio && (
-                        <p className="text-xs leading-relaxed text-neutral-600 dark:text-neutral-400">
-                          {f.bio}
-                        </p>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            </Reveal>
-            {showStats && (
-              <Reveal open={statsOpen}>
-                <FightStatsPanel fight={fight} stats={stats} />
-              </Reveal>
-            )}
-          </div>
-        );
-      })()}
+      {consensus && (
+        <PartySplit
+          a={consensus.fighterANames}
+          b={consensus.fighterBNames}
+          pickedSide={winnerId === fighterA.id ? "a" : winnerId === fighterB.id ? "b" : null}
+        />
+      )}
 
-      <div className="min-h-4 px-4 pb-3 text-xs">
+      {/* everything we know, one tap away */}
+      <div className="flex border-t border-line">
+        {[
+          { key: "tape" as const, label: "O zápase", show: !(fighterA.is_tba && fighterB.is_tba) },
+          { key: "stats" as const, label: "Statistiky", show: hasAnyStats(stats) },
+        ]
+          .filter((d) => d.show)
+          .map((d) => (
+            <button
+              key={d.key}
+              type="button"
+              aria-expanded={detail === d.key}
+              onClick={() => setDetail(detail === d.key ? null : d.key)}
+              className={cn(
+                "flex min-h-12 flex-1 items-center justify-center gap-1.5 text-sm font-semibold outline-none transition-colors hover:bg-raised focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-foreground",
+                detail === d.key && "bg-raised"
+              )}
+            >
+              {d.label}
+              <ChevronDown
+                className={cn(
+                  "size-4 transition-transform duration-300 ease-out motion-reduce:transition-none",
+                  detail === d.key && "rotate-180"
+                )}
+              />
+            </button>
+          ))}
+      </div>
+      <Reveal open={detail === "tape"}>
+        <div className="flex flex-col gap-4 px-4 pb-4 pt-1">
+          <TaleOfTape fight={fight} history={history} onOpen={setSheetFighter} />
+          {previousMeetingHint && (
+            <p className="text-sm text-neutral-600 dark:text-neutral-300">
+              <strong className="text-foreground">Už se potkali.</strong> {previousMeetingHint}
+            </p>
+          )}
+          {fight.preview && <FightPreview fight={fight} />}
+        </div>
+      </Reveal>
+      {hasAnyStats(stats) && (
+        <Reveal open={detail === "stats"}>
+          <FightStatsPanel fight={fight} stats={stats} />
+        </Reveal>
+      )}
+
+      <div className="px-4 text-sm empty:hidden [&>*]:border-t [&>*]:border-line [&>*]:py-2.5 [&>*]:block [&>.flex]:flex">
         {error ? (
           <span className="text-red-600 dark:text-red-400">{error}</span>
         ) : voided && winnerId ? (
-          <span className="text-neutral-500 dark:text-neutral-300">Zápas se nekoná, tip se nezapočítá.</span>
+          <span className="text-neutral-600 dark:text-neutral-300">Zápas se nekoná, tip se nezapočítá.</span>
         ) : tipInProgress ? (
           <span className="flex items-center gap-1 font-medium text-yellow-700 dark:text-accent">
             <TriangleAlert className="size-3.5 shrink-0" />
@@ -697,22 +555,21 @@ export function FightTipCard({
               : "Vyber ještě způsob ukončení, jinak se tip neuloží."}
           </span>
         ) : saving ? (
-          <span className="text-neutral-500 dark:text-neutral-300">Ukládám…</span>
+          <span className="text-neutral-600 dark:text-neutral-300">Ukládám…</span>
+        ) : waiting ? (
+          <span className="flex items-center gap-1 font-medium text-yellow-700 dark:text-accent">
+            <CloudOff className="size-3.5 shrink-0" />
+            Bez signálu, tip čeká v telefonu.
+          </span>
         ) : saved ? (
           <span className="flex items-center gap-1 text-green-600 dark:text-green-400">
             <Check className="animate-tip-check size-3.5 shrink-0" strokeWidth={3} />
             Uloženo.
           </span>
         ) : savedAt && !effectiveLocked ? (
-          <span className="text-neutral-400 dark:text-neutral-500">
+          <span className="text-neutral-600 dark:text-neutral-400">
             Tip uložen{" "}
-            {new Date(savedAt).toLocaleString("cs-CZ", {
-              day: "numeric",
-              month: "numeric",
-              hour: "2-digit",
-              minute: "2-digit",
-              timeZone: "Europe/Prague",
-            })}
+            {shortDateTime(savedAt)}
           </span>
         ) : null}
       </div>

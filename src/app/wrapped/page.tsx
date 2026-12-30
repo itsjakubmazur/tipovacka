@@ -1,22 +1,12 @@
 import Link from "next/link";
-import { Anton } from "next/font/google";
 import { redirect } from "next/navigation";
 import { BackLink } from "@/components/ui/back-link";
 import { createClient } from "@/lib/supabase/server";
-import { getIsSeasonOver, getSeasonLeaderboard } from "@/lib/data/leaderboard";
+import { getIsSeasonOver, getSeasonLeaderboard, getPlayedSeason } from "@/lib/data/leaderboard";
 import { loadSeasonStats, seasonBadges } from "@/lib/season-stats";
 import { tipperArchetype } from "@/lib/tipper-archetype";
 import { buildScenes } from "@/lib/wrapped-scenes";
 import { WrappedPlayer } from "@/components/wrapped/wrapped-player";
-
-/** Wrapped's display face - a condensed poster type, self-hosted by next/font
- * and pulled in only on this route. latin-ext carries the Czech diacritics. */
-const wrappedDisplay = Anton({
-  subsets: ["latin-ext"],
-  weight: "400",
-  variable: "--font-wrapped",
-  display: "swap",
-});
 
 /** Personal season recap ("Wrapped") - a sequence of full-screen scenes you
  * tap through, backed by the season's own gala posters, ending in a share
@@ -36,7 +26,7 @@ export default async function WrappedPage({
     redirect("/login");
   }
 
-  const season = rawSeason ? Number(rawSeason) : new Date().getFullYear();
+  const season = rawSeason ? Number(rawSeason) : await getPlayedSeason();
 
   const [{ data: profile }, stats] = await Promise.all([
     supabase.from("profiles").select("nickname").eq("id", user.id).single(),
@@ -49,7 +39,7 @@ export default async function WrappedPage({
       <div className="flex flex-col gap-4 px-4 py-8">
         <div>
           <BackLink href="/leaderboard">Zpět na žebříček</BackLink>
-          <h1 className="mt-1 text-xl font-bold lg:text-3xl">Tvoje sezóna {season}</h1>
+          <h1 className="mt-1 display-type text-4xl leading-tight">Tvoje sezóna {season}</h1>
         </div>
         <p className="text-neutral-600 dark:text-neutral-400">
           V sezóně {season} zatím nemáš žádný vyhodnocený galavečer.
@@ -113,7 +103,7 @@ export default async function WrappedPage({
     .filter((url): url is string => Boolean(url));
 
   return (
-    <div className={`${wrappedDisplay.variable} animate-page-in md:px-4 md:pt-2`}>
+    <div className="md:px-4 md:pt-2">
       <WrappedPlayer scenes={scenes} posters={posters} />
       <div className="flex justify-center px-4 py-3">
         <Link

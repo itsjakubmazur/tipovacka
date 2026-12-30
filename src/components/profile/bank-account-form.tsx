@@ -74,9 +74,9 @@ export function BankAccountForm({
 
   return (
     <Section title="Číslo účtu pro výhry">
-    <form onSubmit={handleSubmit} className="glass-surface flex flex-col gap-3 rounded-xl border p-4">
+    <form onSubmit={handleSubmit} className="mat-surface flex flex-col gap-3 rounded-xl border p-4">
       <div className="flex flex-col gap-1">
-        <p className="text-xs text-neutral-500 dark:text-neutral-400">
+        <p className="text-xs text-neutral-600 dark:text-neutral-400">
           Když vyhraješ startovné za galavečer, ostatní hráči uvidí QR platbu na tenhle účet — ale až
           po vyhodnocení a jen ti, kdo ti mají poslat peníze. Nikde jinde se nezobrazuje a můžeš ho
           nechat prázdný.

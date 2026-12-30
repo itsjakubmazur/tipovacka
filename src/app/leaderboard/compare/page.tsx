@@ -1,6 +1,8 @@
+import { VersusPoster } from "@/components/leaderboard/versus-poster";
 import { Swords, Trophy } from "lucide-react";
 import { BackLink } from "@/components/ui/back-link";
 import { notFound, redirect } from "next/navigation";
+import { getPlayedSeason } from "@/lib/data/leaderboard";
 import { createClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
 import { COMPARE_B_TEXT } from "@/lib/compare-tone";
@@ -26,7 +28,7 @@ export default async function ComparePage({
 
   if (profilesError) {
     return (
-      <div className="stagger-in flex flex-col gap-4 px-4 py-8">
+      <div className="flex flex-col gap-4 px-4 py-8">
         <BackLink href="/leaderboard">Zpět na žebříček</BackLink>
         <p className="text-sm text-red-600">Chyba při načítání porovnání: {profilesError.message}</p>
       </div>
@@ -62,9 +64,9 @@ export default async function ComparePage({
 
     if (!locked) {
       return (
-        <div className="stagger-in flex flex-col gap-4 px-4 py-8">
+        <div className="flex flex-col gap-4 px-4 py-8">
           <BackLink href={`/leaderboard?view=event&eventId=${eventId}`}>Zpět na žebříček</BackLink>
-          <h1 className="text-xl font-bold lg:text-3xl">
+          <h1 className="sr-only">
             {nicknameA} vs {nicknameB}
           </h1>
           <p className="text-sm text-neutral-600 dark:text-neutral-400">
@@ -144,34 +146,31 @@ export default async function ComparePage({
     const totalB = (leaderboardRows ?? []).find((r) => r.user_id === b)?.points ?? 0;
 
     return (
-      <div className="stagger-in flex flex-col gap-4 px-4 py-8">
+      <div className="flex flex-col gap-4 px-4 py-8">
         <BackLink href={`/leaderboard?view=event&eventId=${eventId}`}>Zpět na žebříček</BackLink>
 
-        <h1 className="text-xl font-bold">
+        <h1 className="sr-only">
           {nicknameA} vs {nicknameB}
         </h1>
         <p className="text-sm text-neutral-600 dark:text-neutral-400">
           {event.number ? `OKTAGON ${event.number}` : event.name}
         </p>
 
-        <div className="grid grid-cols-2 gap-3">
-          <div className="glass-surface flex flex-col items-center gap-1 rounded-xl border p-4">
-            <span className="font-semibold text-yellow-600 dark:text-accent">{nicknameA}</span>
-            <span className="text-2xl font-bold">{totalA}</span>
-          </div>
-          <div className="glass-surface flex flex-col items-center gap-1 rounded-xl border p-4">
-            <span className={`font-semibold ${COMPARE_B_TEXT}`}>{nicknameB}</span>
-            <span className="text-2xl font-bold">{totalB}</span>
-          </div>
+        <div className="cut">
+          <VersusPoster
+            a={{ nick: nicknameA, points: totalA }}
+            b={{ nick: nicknameB, points: totalB }}
+            lead={totalA === totalB ? null : totalA > totalB ? "a" : "b"}
+          />
         </div>
 
         {(bonusFightA || bonusFightB || actualFotnFight) && (
-          <div className="glass-surface rounded-xl border p-4 text-sm">
+          <div className="mat-surface rounded-xl border p-4 text-sm">
             <p className="flex items-center gap-1.5 font-semibold">
-              <Swords className="size-4 text-yellow-600 dark:text-accent" />
-              Bonus tip: Fight of the Night
+              <Swords className="size-4 text-yellow-700 dark:text-accent" />
+              Zápas večera
             </p>
-            <p className="text-yellow-600 dark:text-accent">
+            <p className="text-yellow-700 dark:text-accent">
               {nicknameA}:{" "}
               {bonusFightA ? (
                 <span className="text-neutral-700 dark:text-neutral-300">
@@ -183,7 +182,7 @@ export default async function ComparePage({
                   )}
                 </span>
               ) : (
-                <span className="text-neutral-400">bez tipu</span>
+                <span className="text-neutral-500 dark:text-neutral-400">bez tipu</span>
               )}
             </p>
             <p className={COMPARE_B_TEXT}>
@@ -198,14 +197,14 @@ export default async function ComparePage({
                   )}
                 </span>
               ) : (
-                <span className="text-neutral-400">bez tipu</span>
+                <span className="text-neutral-500 dark:text-neutral-400">bez tipu</span>
               )}
             </p>
             {actualFotnFight && (
               <p className="mt-1 text-xs font-medium">
-                <Trophy className="mr-1 inline size-3.5 text-yellow-600 dark:text-accent" />
-                Skutečný Fight of the Night:{" "}
-                <span className="text-yellow-600 dark:text-accent">
+                <Trophy className="mr-1 inline size-3.5 text-yellow-700 dark:text-accent" />
+                Vyhlášený:{" "}
+                <span className="text-yellow-700 dark:text-accent">
                   {(actualFotnFight as unknown as Fight).fighter_a.name} vs {(actualFotnFight as unknown as Fight).fighter_b.name}
                 </span>
               </p>
@@ -234,12 +233,13 @@ export default async function ComparePage({
     );
   }
 
-  const season = rawSeason ? Number(rawSeason) : new Date().getFullYear();
+  const season = rawSeason ? Number(rawSeason) : await getPlayedSeason();
 
   const { data: events } = await supabase
     .from("events")
     .select("id, number, name, event_date")
     .neq("status", "draft")
+    .eq("is_archive", false)
     .order("event_date", { ascending: false });
 
   const eventsInSeason = (events ?? []).filter(
@@ -279,69 +279,56 @@ export default async function ComparePage({
   for (const event of eventsInSeason) {
     const entry = pointsByEvent.get(event.id)!;
     if (entry.a == null && entry.b == null) continue;
-    const pa = entry.a ?? 0;
-    const pb = entry.b ?? 0;
-    totalA += pa;
-    totalB += pb;
-    if (pa > pb) winsA++;
-    else if (pb > pa) winsB++;
+    totalA += entry.a ?? 0;
+    totalB += entry.b ?? 0;
+    // A gala only one of them tipped is points on the board, not a night won.
+    if (entry.a == null || entry.b == null) continue;
+    if (entry.a > entry.b) winsA++;
+    else if (entry.b > entry.a) winsB++;
     else ties++;
   }
 
+  const seasonNotes = (wins: number, perfect: number) =>
+    [`${wins}× lepší večer`, perfect > 0 ? `${perfect}× perfektní karta` : null].filter((note) => note !== null);
+
   return (
-    <div className="stagger-in flex flex-col gap-4 px-4 py-8">
+    <div className="flex flex-col gap-4 px-4 py-8">
       <BackLink href={`/leaderboard?view=season`}>Zpět na žebříček</BackLink>
 
-      <h1 className="text-xl font-bold">
+      <h1 className="sr-only">
         {nicknameA} vs {nicknameB}
       </h1>
       <p className="text-sm text-neutral-600 dark:text-neutral-400">Sezóna {season}</p>
 
-      <div className="grid grid-cols-2 gap-3">
-        <div className="glass-surface flex flex-col items-center gap-1 rounded-xl border p-4">
-          <span className="font-semibold">{nicknameA}</span>
-          <span className="text-2xl font-bold">{totalA}</span>
-          <span className="text-xs text-neutral-500 dark:text-neutral-300">{winsA}× lepší večer</span>
-          {perfectCardsA > 0 && (
-            <span className="flex items-center gap-1 text-xs text-neutral-500 dark:text-neutral-300">
-              <Trophy className="size-3 text-yellow-600 dark:text-accent" />
-              {perfectCardsA}× perfektní karta
-            </span>
-          )}
-        </div>
-        <div className="glass-surface flex flex-col items-center gap-1 rounded-xl border p-4">
-          <span className="font-semibold">{nicknameB}</span>
-          <span className="text-2xl font-bold">{totalB}</span>
-          <span className="text-xs text-neutral-500 dark:text-neutral-300">{winsB}× lepší večer</span>
-          {perfectCardsB > 0 && (
-            <span className="flex items-center gap-1 text-xs text-neutral-500 dark:text-neutral-300">
-              <Trophy className="size-3 text-yellow-600 dark:text-accent" />
-              {perfectCardsB}× perfektní karta
-            </span>
-          )}
-        </div>
+      <div className="cut">
+        <VersusPoster
+          a={{ nick: nicknameA, points: totalA, notes: seasonNotes(winsA, perfectCardsA) }}
+          b={{ nick: nicknameB, points: totalB, notes: seasonNotes(winsB, perfectCardsB) }}
+          lead={totalA === totalB ? null : totalA > totalB ? "a" : "b"}
+        />
       </div>
 
       {ties > 0 && (
-        <p className="text-center text-xs text-neutral-500 dark:text-neutral-300">{ties}× shodný počet bodů</p>
+        <p className="text-center text-xs text-neutral-600 dark:text-neutral-300">{ties}× shodný počet bodů</p>
       )}
 
-      <div className="flex flex-col gap-2">
+      <div className="mat-surface overflow-hidden">
         {eventsInSeason.map((event) => {
           const entry = pointsByEvent.get(event.id)!;
           if (entry.a == null && entry.b == null) return null;
-          const pa = entry.a ?? 0;
-          const pb = entry.b ?? 0;
+          const { a: pa, b: pb } = entry;
+          const both = pa != null && pb != null;
           return (
             <div
               key={event.id}
-              className="glass-surface flex items-center justify-between rounded-xl border p-3 text-sm"
+              className="flex min-h-14 items-center justify-between border-b border-line px-4 py-2 text-sm last:border-b-0"
             >
-              <span className={cn("w-12 text-right font-bold", pa > pb && "text-yellow-600 dark:text-accent")}>{pa}</span>
+              <span className={cn("display-type w-12 text-3xl leading-tight tabular-nums", both && pa < pb && "text-neutral-500 dark:text-neutral-500", pa == null && "text-neutral-600 dark:text-neutral-400")}>{pa ?? "–"}</span>
               <span className="flex-1 px-3 text-center text-neutral-600 dark:text-neutral-400">
                 {event.number ? `OKTAGON ${event.number}` : event.name}
+                {!both && <span className="block text-xs">{pa == null ? nicknameA : nicknameB}: bez tipů</span>}
               </span>
-              <span className={cn("w-12 font-bold", pb > pa && "text-yellow-600 dark:text-accent")}>{pb}</span>
+              <span className={cn("display-type w-12 text-right text-3xl leading-tight tabular-nums", both && pb < pa && "text-neutral-500 dark:text-neutral-500", pb == null && "text-neutral-600 dark:text-neutral-400")}>{pb ?? "–"}</span>
             </div>
           );
         })}

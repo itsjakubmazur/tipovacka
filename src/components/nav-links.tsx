@@ -3,14 +3,14 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useLayoutEffect, useRef, useState } from "react";
-import { Trophy, Swords, User, ShieldCheck } from "lucide-react";
+import { MessageCircle, Trophy, Swords, User, ShieldCheck } from "lucide-react";
+import { useChatUnread } from "@/lib/use-chat-unread";
 import { cn } from "@/lib/utils";
-import { useScrolledDown } from "@/lib/use-scrolled-down";
-import { useSettling } from "@/lib/use-settling";
 
 const navItems = [
   { href: "/events", label: "Gala", icon: Swords },
   { href: "/leaderboard", label: "Žebříček", icon: Trophy },
+  { href: "/kecarna", label: "Kecárna", icon: MessageCircle },
   { href: "/profile", label: "Profil", icon: User },
 ];
 
@@ -18,7 +18,24 @@ function isActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-export function DesktopNav({ isAdmin }: { isAdmin: boolean }) {
+/** How many messages wait in the kecárna. */
+function Unread({ userId, className }: { userId: string; className?: string }) {
+  const unread = useChatUnread(userId);
+  if (unread === 0) return null;
+  return (
+    <span
+      className={cn(
+        "inline-flex min-w-5 items-center justify-center bg-accent px-1 text-xs font-bold leading-5 text-black tabular-nums",
+        className
+      )}
+    >
+      {unread > 99 ? "99+" : unread}
+      <span className="sr-only"> nových zpráv</span>
+    </span>
+  );
+}
+
+export function DesktopNav({ isAdmin, userId }: { isAdmin: boolean; userId: string }) {
   const pathname = usePathname();
   const items = isAdmin
     ? [...navItems, { href: "/admin", label: "Admin", icon: ShieldCheck }]
@@ -40,7 +57,7 @@ export function DesktopNav({ isAdmin }: { isAdmin: boolean }) {
       {pill && (
         <span
           aria-hidden
-          className="glass-thumb-chrome absolute inset-y-0 rounded-full transition-[left,width] duration-300 ease-out motion-reduce:transition-none"
+          className="mat-accent absolute inset-y-0 rounded-full transition-[left,width] duration-300 ease-out motion-reduce:transition-none"
           style={{ left: pill.left, width: pill.width }}
         />
       )}
@@ -60,10 +77,11 @@ export function DesktopNav({ isAdmin }: { isAdmin: boolean }) {
             prefetch={true}
             className={cn(
               "relative z-10 rounded-full px-3 py-1.5 text-sm font-medium transition-colors",
-              active ? "text-accent" : "text-white/70 hover:text-white"
+              active ? "text-black" : "text-white/70 hover:text-white"
             )}
           >
             {item.label}
+            {item.href === "/kecarna" && !active && <Unread userId={userId} className="ml-1.5" />}
           </Link>
         );
       })}
@@ -71,95 +89,37 @@ export function DesktopNav({ isAdmin }: { isAdmin: boolean }) {
   );
 }
 
-export function MobileNav({ isAdmin }: { isAdmin: boolean }) {
+export function MobileNav({ isAdmin, userId }: { isAdmin: boolean; userId: string }) {
   const pathname = usePathname();
-  /* Same signal drives the kecárna bubble - see useScrolledDown for why the
-   * two share it rather than each watching scroll on their own. */
-  const compact = useScrolledDown();
-  // the capsule is glass; while it is resizing it goes flat, see useSettling
-  const settling = useSettling(compact);
   const items = isAdmin
     ? [...navItems, { href: "/admin", label: "Admin", icon: ShieldCheck }]
     : navItems;
 
   return (
-    /* pointer-events-none on the frame, auto on the capsule: the bar no longer
-     * spans the screen, and the gap either side of it has to stay tappable. */
-    <nav className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden">
-      <div
-        className={cn(
-          "glass-bar pointer-events-auto flex rounded-full duration-300 ease-out",
-          "transition-[padding] motion-reduce:transition-none",
-          settling && "glass-settling",
-          compact ? "p-1.5" : "p-2"
-        )}
-      >
-        {items.map((item) => {
-          const Icon = item.icon;
-          const active = isActive(pathname, item.href);
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              data-active={active}
-              aria-current={active ? "page" : undefined}
-              prefetch={true}
-              className={cn(
-                "relative flex flex-col items-center justify-center gap-1 rounded-full duration-300 ease-out",
-                "transition-[width,height,color] motion-reduce:transition-none",
-                /* Both states carry an explicit width and height, and that is
-                 * the whole reason the collapse animates at all. It used to go
-                 * from `size-11` to a content-sized box (min-width plus
-                 * padding, so width and height resolved to `auto`) - and CSS
-                 * cannot interpolate to or from `auto`, so every browser
-                 * simply snapped between the two sizes. Fixed track widths
-                 * also mean the tabs stop jittering as labels of different
-                 * lengths come and go - 68px is the longest label
-                 * ("Žebříček", 48px) plus its padding, so nothing clips.
-                 * 44px square collapsed keeps the touch target after the
-                 * label is gone. */
-                compact ? "h-11 w-11" : "h-14 w-[4.25rem]",
-                // the bottom bar is white in light mode, so the active item
-                // can't use the raw accent - yellow on white is unreadable
-                active
-                  ? "font-semibold text-yellow-900 dark:font-normal dark:text-accent"
-                  : "text-neutral-700 hover:text-black dark:text-neutral-300 dark:hover:text-white"
-              )}
-            >
-              {/* The pill is the active item's own background rather than one
-                  absolutely-positioned element measured across the row. That
-                  measurement read offsetWidth in the same commit that started
-                  the collapse, and mid-transition offsetWidth reports the
-                  *current* animated width, not the target - so the pill froze
-                  at whatever width the item had that frame and ended up
-                  hugging the icon while the label hung outside it. As a child
-                  it is the item's own box: always the full width, label
-                  included, and in step with the collapse on every frame
-                  because it is the same animation. */}
-              {active && (
-                <span
-                  aria-hidden
-                  className="glass-thumb-accent animate-nav-pill absolute inset-0 rounded-full border"
-                />
-              )}
-              <Icon className="relative size-5 shrink-0" />
-              {/* Collapsed to zero rather than unmounted: the width and the
-                  label shrink as one movement instead of the label popping
-                  out from under a still-wide pill, and screen readers keep
-                  reading the destination either way. */}
-              <span
-                className={cn(
-                  "relative block max-w-full overflow-hidden text-xs leading-4 duration-300 ease-out",
-                  "transition-[max-height,opacity] motion-reduce:transition-none",
-                  compact ? "max-h-0 opacity-0" : "max-h-4 opacity-100"
-                )}
-              >
-                {item.label}
-              </span>
-            </Link>
-          );
-        })}
-      </div>
+    <nav className="fixed inset-x-0 bottom-0 z-40 flex bg-black pb-[env(safe-area-inset-bottom)] md:hidden">
+      {items.map((item) => {
+        const Icon = item.icon;
+        const active = isActive(pathname, item.href);
+        return (
+          <Link
+            key={item.href}
+            href={item.href}
+            aria-current={active ? "page" : undefined}
+            prefetch={true}
+            className={cn(
+              "relative flex h-16 flex-1 flex-col items-center justify-center gap-1 text-xs font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent",
+              active ? "text-black" : "text-neutral-300 active:text-white"
+            )}
+          >
+            {active && <span aria-hidden className="cut animate-nav-pill absolute inset-x-1.5 inset-y-1.5 bg-accent [--c:9px]" />}
+            <span className="relative">
+              <Icon className="size-5 shrink-0" />
+              {item.href === "/kecarna" && !active && <Unread userId={userId} className="absolute -top-2 left-3" />}
+            </span>
+            <span className="relative leading-4">{item.label}</span>
+          </Link>
+        );
+      })}
     </nav>
   );
 }

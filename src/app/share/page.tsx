@@ -43,7 +43,7 @@ export default async function SharePage({
 
   return (
     <div className="flex flex-col items-center gap-4 px-4 py-16 text-center">
-      <h1 className="text-xl font-bold">
+      <h1 className="display-type text-5xl leading-tight">
         {nick ?? "Tipér"} bral {points ?? 0} b. na {event ?? "OKTAGONU"}
         {rank ? ` — ${rank}. místo${total ? ` z ${total}` : ""}` : ""}
       </h1>

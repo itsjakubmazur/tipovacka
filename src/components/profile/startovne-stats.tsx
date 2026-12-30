@@ -100,7 +100,7 @@ export async function StartovneStats({ userId }: { userId: string }) {
 
   return (
     <Section title="Startovné za celou dobu" icon={<Wallet className="size-4" />}>
-    <div className="glass-surface flex flex-col gap-2 rounded-xl border p-4">
+    <div className="mat-surface flex flex-col gap-2 rounded-xl border p-4">
       <div className="flex flex-wrap gap-x-6 gap-y-1 text-sm text-neutral-600 dark:text-neutral-400">
         <span>
           Vyhráno <strong className="text-black dark:text-white">{wins}×</strong>
@@ -117,7 +117,7 @@ export async function StartovneStats({ userId }: { userId: string }) {
         </span>
       </div>
       {(owedToYou > 0 || youOwe > 0) && (
-        <p className="flex flex-wrap gap-x-4 gap-y-0.5 text-xs text-neutral-500 dark:text-neutral-400">
+        <p className="flex flex-wrap gap-x-4 gap-y-0.5 text-xs text-neutral-600 dark:text-neutral-400">
           {owedToYou > 0 && (
             <span>
               Ještě ti mají poslat <strong className="text-neutral-700 dark:text-neutral-200">{owedToYou} Kč</strong>
@@ -130,7 +130,7 @@ export async function StartovneStats({ userId }: { userId: string }) {
           )}
         </p>
       )}
-      <p className="text-[11px] text-neutral-400 dark:text-neutral-500">
+      <p className="text-xs text-neutral-600 dark:text-neutral-400">
         Počítá se jen to, co si mezi sebou označíte jako zaplacené.
       </p>
     </div>

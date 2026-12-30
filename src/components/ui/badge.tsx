@@ -2,18 +2,18 @@ import * as React from "react";
 import { cva, type VariantProps } from "class-variance-authority";
 
 import { cn } from "@/lib/utils";
-import { GLASS_PILL } from "@/lib/pills";
+import { PILL } from "@/lib/pills";
 
 const badgeVariants = cva(
   "inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium",
   {
     variants: {
       variant: {
-        default: "glass-chrome text-white",
-        accent: "glass-accent",
-        outline: GLASS_PILL,
-        secondary: GLASS_PILL,
-        info: "glass-blue",
+        default: "mat-chrome text-white",
+        accent: "mat-accent",
+        outline: PILL,
+        secondary: PILL,
+        info: "mat-blue",
       },
     },
     defaultVariants: {

@@ -16,10 +16,10 @@ export default function ErrorPage({
 
   return (
     <div className="flex min-h-[60vh] flex-col items-center justify-center gap-4 px-6 py-16 text-center">
-      <p className="text-sm font-semibold uppercase tracking-wide text-yellow-600 dark:text-accent">
+      <p className="text-sm font-semibold text-yellow-700 dark:text-accent">
         Něco se rozsypalo
       </p>
-      <h1 className="text-2xl font-bold">Tuhle stránku teď nejde načíst</h1>
+      <h1 className="display-type text-5xl leading-tight">Tuhle stránku teď nejde načíst</h1>
       <p className="max-w-sm text-sm text-neutral-600 dark:text-neutral-400">
         Zkus to znovu. Když to bude padat pořád, napiš do kecárny — chyba už by měla být v admin logu.
       </p>

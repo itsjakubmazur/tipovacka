@@ -2,6 +2,7 @@ import Link from "next/link";
 import { BackLink } from "@/components/ui/back-link";
 import { notFound, redirect } from "next/navigation";
 import { Users } from "lucide-react";
+import { getPlayedSeason } from "@/lib/data/leaderboard";
 import { createClient } from "@/lib/supabase/server";
 import { RankMedal } from "@/components/leaderboard/rank-medal";
 import { GroupDetailActions } from "@/components/groups/group-detail-actions";
@@ -25,7 +26,7 @@ export default async function GroupDetailPage({
 }) {
   const { id } = await params;
   const { season: rawSeason } = await searchParams;
-  const season = rawSeason ? Number(rawSeason) : new Date().getFullYear();
+  const season = rawSeason ? Number(rawSeason) : await getPlayedSeason();
 
   const supabase = await createClient();
 
@@ -72,12 +73,12 @@ export default async function GroupDetailPage({
   const unscoredMembers = members.filter((m) => !scoredIds.has(m.userId));
 
   return (
-    <div className="stagger-in flex flex-col gap-4 px-4 py-8">
+    <div className="flex flex-col gap-4 px-4 py-8">
       <div className="flex flex-col gap-3">
         <div>
           <BackLink href="/groups">Zpět na skupiny</BackLink>
-          <h1 className="mt-1 text-xl font-bold lg:text-3xl">{group.name}</h1>
-          <p className="text-sm text-neutral-500 dark:text-neutral-300">
+          <h1 className="mt-1 display-type text-4xl leading-tight">{group.name}</h1>
+          <p className="text-sm text-neutral-600 dark:text-neutral-300">
             Sezóna {season} · {members.length} {members.length === 1 ? "člen" : members.length <= 4 ? "členové" : "členů"}
           </p>
         </div>
@@ -92,15 +93,15 @@ export default async function GroupDetailPage({
       <div className="flex flex-col gap-2">
         {leaderboardRows.length === 0 && unscoredMembers.length === 0 && (
           <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-black/15 py-10 text-center dark:border-white/15">
-            <Users className="size-8 text-neutral-400 dark:text-neutral-500" />
+            <Users className="size-8 text-neutral-600 dark:text-neutral-400" />
             <p className="font-medium">Zatím tu nikdo není</p>
-            <p className="max-w-xs text-sm text-neutral-500 dark:text-neutral-400">
+            <p className="max-w-xs text-sm text-neutral-600 dark:text-neutral-400">
               Pošli kámošům zvací kód výše a poměřte se, kdo tipuje líp.
             </p>
           </div>
         )}
         {leaderboardRows.length > 0 && (
-          <p className="text-xs font-medium uppercase tracking-wide text-neutral-500 dark:text-neutral-400">
+          <p className="text-xs font-medium text-neutral-600 dark:text-neutral-400">
             Pořadí v sezóně
           </p>
         )}
@@ -109,10 +110,10 @@ export default async function GroupDetailPage({
             key={row.user_id}
             href={`/leaderboard/u/${row.user_id}?season=${season}`}
             className={cn(
-              "flex items-center justify-between rounded-xl border p-3 shadow-lg shadow-black/20 transition hover:border-white/80 hover:shadow-xl dark:shadow-black/60",
+              "flex items-center justify-between rounded-xl border p-3 transition hover:border-white/80",
               row.user_id === currentUserId
                 ? "border-accent bg-accent/15"
-                : "glass-surface border glass-surface-interactive"
+                : "mat-surface border mat-surface-interactive"
             )}
           >
             <div className="flex items-center gap-3">
@@ -125,7 +126,7 @@ export default async function GroupDetailPage({
 
         {unscoredMembers.length > 0 && (
           <>
-            <p className="mt-2 text-xs font-medium uppercase tracking-wide text-neutral-500 dark:text-neutral-400">
+            <p className="mt-2 text-xs font-medium text-neutral-600 dark:text-neutral-400">
               Členové bez bodů v sezóně
             </p>
             <div className="flex flex-wrap gap-2">
@@ -137,7 +138,7 @@ export default async function GroupDetailPage({
                     "rounded-full border px-3 py-1 text-sm transition-colors",
                     m.userId === currentUserId
                       ? "border-accent bg-accent/15 font-medium"
-                      : "glass-pill border hover:border-accent"
+                      : "mat-pill border hover:border-accent"
                   )}
                 >
                   {m.nickname}

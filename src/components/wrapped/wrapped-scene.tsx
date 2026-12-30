@@ -10,7 +10,7 @@ import { usePrefersReducedMotion } from "@/lib/use-reduced-motion";
 import { Confetti } from "@/components/confetti";
 import { cn } from "@/lib/utils";
 
-/** One full-screen scene. Everything inside `.stagger-in` arrives in
+/** One full-screen scene. Everything inside `.` arrives in
  * sequence; the player remounts this on every step, so the choreography
  * replays each time instead of only on first load. */
 export function WrappedScene({ scene }: { scene: Scene }) {
@@ -18,10 +18,10 @@ export function WrappedScene({ scene }: { scene: Scene }) {
     case "intro":
       return (
         <Frame>
-          <p className="text-xs font-semibold uppercase tracking-[0.35em] text-white/60">
+          <p className="text-sm font-semibold text-white/60">
             OKTAGON GARÁŽ Tipovačka
           </p>
-          <h2 className="wrapped-display text-6xl leading-[0.9] tracking-tight sm:text-8xl">
+          <h2 className="wrapped-display text-6xl leading-[0.9] sm:text-8xl">
             Sezóna
             <br />
             <span className="text-accent">{scene.season}</span>
@@ -96,7 +96,7 @@ export function WrappedScene({ scene }: { scene: Scene }) {
       return (
         <Frame>
           <Eyebrow>{scene.eyebrow}</Eyebrow>
-          <h2 className="wrapped-display max-w-sm text-4xl leading-[1.05] tracking-tight sm:text-5xl">
+          <h2 className="wrapped-display max-w-sm text-4xl leading-[1.05] sm:text-5xl">
             {scene.title}
           </h2>
           <div className="flex w-full max-w-sm flex-col gap-3 pt-2">
@@ -131,19 +131,19 @@ export function WrappedScene({ scene }: { scene: Scene }) {
       return (
         <Frame>
           <Eyebrow>Tvůj tipérský typ</Eyebrow>
-          <p className="text-sm font-bold tracking-[0.4em] text-accent">{scene.archetype.code}</p>
-          <h2 className="wrapped-display text-6xl leading-[0.95] tracking-tight sm:text-7xl">
+          <p className="text-sm font-bold text-accent">{scene.archetype.code}</p>
+          <h2 className="wrapped-display text-6xl leading-[0.95] sm:text-7xl">
             {scene.archetype.name}
           </h2>
           <p className="max-w-sm text-lg text-white/80">{scene.archetype.tagline}</p>
           <div className="flex w-full max-w-sm flex-col gap-2.5 pt-2">
             {scene.archetype.axes.map((axis, index) => (
               <div key={axis.key} className="flex flex-col gap-1 text-left">
-                <div className="flex items-baseline justify-between text-xs font-semibold uppercase tracking-wide">
+                <div className="flex items-baseline justify-between text-xs font-semibold">
                   <span className={axis.value < 0.5 ? "text-accent" : "text-white/40"}>
                     {axis.low.label}
                   </span>
-                  <span className="text-[10px] font-normal normal-case tracking-normal text-white/50">
+                  <span className="text-xs font-normal text-white/50">
                     {axis.evidence}
                   </span>
                   <span className={axis.value >= 0.5 ? "text-accent" : "text-white/40"}>
@@ -177,7 +177,7 @@ export function WrappedScene({ scene }: { scene: Scene }) {
         <Frame>
           <Eyebrow>Sám proti všem</Eyebrow>
           <Ghost className="size-12 text-accent" />
-          <h2 className="wrapped-display max-w-sm text-5xl leading-[1.05] tracking-tight">
+          <h2 className="wrapped-display max-w-sm text-5xl leading-[1.05]">
             {scene.fighterName}
           </h2>
           <p className="max-w-sm text-lg text-white/80">
@@ -195,7 +195,7 @@ export function WrappedScene({ scene }: { scene: Scene }) {
         <Frame>
           <Eyebrow>Tvůj rival</Eyebrow>
           <Swords className="size-12 text-accent" />
-          <h2 className="wrapped-display text-5xl tracking-tight">{scene.nickname}</h2>
+          <h2 className="wrapped-display text-5xl">{scene.nickname}</h2>
           <p className="wrapped-display flex items-center gap-4 text-7xl tabular-nums">
             <span className={scene.wins >= scene.losses ? "text-accent" : "text-white/50"}>
               {scene.wins}
@@ -270,7 +270,7 @@ export function WrappedScene({ scene }: { scene: Scene }) {
           {scene.isMe && <Confetti onceKey={`season-win-wrapped:${scene.season}`} />}
           <Eyebrow>Šampion sezóny {scene.season}</Eyebrow>
           <Crown className="size-14 text-accent" />
-          <h2 className="wrapped-display max-w-full break-words text-6xl leading-[1.25] tracking-tight text-accent sm:text-7xl">
+          <h2 className="wrapped-display max-w-full break-words text-6xl leading-[1.25] text-accent sm:text-7xl">
             {scene.nickname}
           </h2>
           <p className="text-2xl font-bold tabular-nums">{scene.points} b.</p>
@@ -296,7 +296,7 @@ export function WrappedScene({ scene }: { scene: Scene }) {
 
 function Frame({ children }: { children: React.ReactNode }) {
   return (
-    <div className="wrapped-shadow stagger-in flex h-full flex-col items-center justify-center gap-4 px-6 text-center text-white">
+    <div className="wrapped-shadow flex h-full flex-col items-center justify-center gap-4 px-6 text-center text-white">
       {children}
     </div>
   );
@@ -304,7 +304,7 @@ function Frame({ children }: { children: React.ReactNode }) {
 
 function Eyebrow({ children }: { children: React.ReactNode }) {
   return (
-    <p className="text-xs font-semibold uppercase tracking-[0.35em] text-white/50">{children}</p>
+    <p className="text-sm font-semibold text-white/50">{children}</p>
   );
 }
 
@@ -407,7 +407,7 @@ function Finale({ scene }: { scene: Extract<Scene, { kind: "finale" }> }) {
   }
 
   return (
-    <div className="wrapped-shadow stagger-in flex h-full flex-col items-center justify-center gap-4 px-6 text-center text-white">
+    <div className="wrapped-shadow flex h-full flex-col items-center justify-center gap-4 px-6 text-center text-white">
       <Eyebrow>Sezóna {scene.season}</Eyebrow>
       <div className="w-full max-w-[280px]">
         <GeneratedCardImage

@@ -49,7 +49,7 @@ export function AddEventForm() {
   }
 
   return (
-    <div className="glass-surface rounded-xl border p-4">
+    <div className="mat-surface rounded-xl border p-4">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
