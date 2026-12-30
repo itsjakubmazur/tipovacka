@@ -184,7 +184,7 @@ export function NotificationChecklist({
     {
       key: "card-changed",
       label: "Karta se změnila",
-      detail: "Všem · při kontrole karty (každé 3 h), když přibyl nebo odpadl zápas",
+      detail: "Všem · při kontrole karty (každé 3 h, od vážení každých 30 min), když přibyl nebo odpadl zápas",
       // the one broadcast that can legitimately fire more than once per gala,
       // so it gets a count rather than a single timestamp
       done: changed > 0,

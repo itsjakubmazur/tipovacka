@@ -11,6 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { ageFromBirthDate, cn } from "@/lib/utils";
 import { GLASS_PILL } from "@/lib/pills";
 import { weightClassLabel } from "@/lib/weight-classes";
+import { formatWeighIn } from "@/components/fights/fight-preview";
 import { METHOD_LABELS } from "@/lib/method-labels";
 import { persistFotnTip, persistTip } from "@/lib/persist-tip";
 import type { Fight, Fighter, Method, Prediction } from "@/lib/types";
@@ -560,6 +561,13 @@ function FightSlide({
             a={fight.odds_fighter_a != null ? fight.odds_fighter_a.toFixed(2) : null}
             b={fight.odds_fighter_b != null ? fight.odds_fighter_b.toFixed(2) : null}
           />
+          {(fight.weigh_in_a_kg != null || fight.weigh_in_b_kg != null) && (
+            <TapeRow
+              label="Na váze"
+              a={formatWeighIn(fight.weigh_in_a_kg)}
+              b={formatWeighIn(fight.weigh_in_b_kg)}
+            />
+          )}
           <TapeRow
             label="Výška"
             a={fight.fighter_a.height_cm ? `${fight.fighter_a.height_cm} cm` : null}

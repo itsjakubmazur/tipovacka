@@ -17,7 +17,8 @@ Does eight things, in order:
    5 minutes (a grace period, in case an admin is still editing it) and
    doesn't have any fights yet, imports the card and notifies everyone
    that it's online.
-4. recheck_cards - every ~3h, re-imports the card for events that aren't
+4. recheck_cards - every ~3h (every ~30 min from the weigh-in on, i.e. from
+   9:00 Prague time the day before the gala), re-imports the card for events that aren't
    locked yet (drafts with an imported card included), to catch
    short-notice changes (new/cancelled fight), notifying everyone if
    anything actually changed on a published event.
@@ -77,6 +78,11 @@ from supabase_client import SupabaseClient
 
 CARD_GRACE_PERIOD = timedelta(minutes=5)
 CARD_RECHECK_INTERVAL = timedelta(hours=3)
+# Fighters step on the scale from about 9:00 the day before the gala. From
+# then until lock the card is read more often, so weights show up as they land.
+WEIGH_IN_DAYS_BEFORE = 1
+WEIGH_IN_HOUR_PRAGUE = 9
+WEIGH_IN_RECHECK_INTERVAL = timedelta(minutes=30)
 # The external scheduler ticks every few minutes; if we wake up and the last
 # recorded run is older than this, the scheduler was down and something may
 # have been missed - tell the admins.
@@ -425,23 +431,34 @@ def import_new_cards(db: SupabaseClient, now: datetime) -> None:
                 print(f"Nepodařilo se založit systémovou hlášku v kecárně: {exc}")
 
 
+def _card_recheck_interval(event_date: str | None, now: datetime) -> timedelta:
+    if not event_date:
+        return CARD_RECHECK_INTERVAL
+    local_date = _parse_dt(event_date).astimezone(PRAGUE_TZ) - timedelta(days=WEIGH_IN_DAYS_BEFORE)
+    weigh_in_at = local_date.replace(hour=WEIGH_IN_HOUR_PRAGUE, minute=0, second=0, microsecond=0)
+    return WEIGH_IN_RECHECK_INTERVAL if now >= weigh_in_at else CARD_RECHECK_INTERVAL
+
+
 def recheck_cards(db: SupabaseClient, now: datetime) -> None:
     """Also covers draft events whose card was already imported (e.g. by
     an admin ahead of publishing) - their cards used to silently rot
     with stale fights until publish. Drafts are invisible to tippers, so
     changes there don't push a notification."""
-    cutoff = (now - CARD_RECHECK_INTERVAL).isoformat()
     events = db.select(
         "events",
         {
             "is_archive": "eq.false",
             "number": "not.is.null",
             "status": "neq.completed",
-            "or": f"(card_checked_at.is.null,card_checked_at.lte.{cutoff})",
-            "select": "id,number,name,subtitle,lock_at,status",
+            "select": "id,number,name,subtitle,event_date,lock_at,status,card_checked_at",
         },
     )
     for event in events:
+        checked_at = event["card_checked_at"]
+        if checked_at and now - _parse_dt(checked_at) < _card_recheck_interval(
+            event["event_date"], now
+        ):
+            continue
         if event["lock_at"] and event["lock_at"] <= now.isoformat():
             continue
         # no card yet - that's import_new_cards' job (with its own notify flow)
