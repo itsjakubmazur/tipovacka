@@ -13,7 +13,7 @@ export default async function Home() {
 
   return (
     <div className="flex min-h-[70vh] flex-col items-center justify-center gap-8 px-6 py-24 text-center">
-      <Wordmark className="text-3xl sm:text-4xl" />
+      <Wordmark />
       <p className="max-w-sm text-neutral-600 dark:text-neutral-400">
         Uzavřená tipovačka na galavečery OKTAGON. Vstup jen na zvací kód.
       </p>

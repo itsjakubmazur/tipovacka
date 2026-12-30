@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Search } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { SignOutButton } from "@/components/auth/sign-out-button";
+import { LogoWordmark } from "@/components/logo";
 import { StandalonePing } from "@/components/standalone-ping";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { DesktopNav, MobileNav } from "@/components/nav-links";
@@ -29,9 +30,9 @@ export async function NavBar() {
     return (
       <header className="mat-floating mat-chrome sticky top-0 z-40 pt-[env(safe-area-inset-top)]">
         <div className="mx-auto flex h-14 max-w-3xl items-center justify-between px-4 lg:max-w-5xl xl:max-w-6xl">
-          <Link href="/" className="display-type whitespace-nowrap text-xl leading-none text-white">
-            OKTAGON <span className="text-accent">GARÁŽ</span>
-                      </Link>
+          <Link href="/" className="logo-link shrink-0 text-white outline-none focus-visible:ring-2 focus-visible:ring-accent">
+            <LogoWordmark animated className="h-[1.15rem] sm:h-[1.4rem]" />
+          </Link>
           <div className="flex items-center gap-3">
             <Link
               href="/login"
@@ -50,9 +51,9 @@ export async function NavBar() {
     <>
       <header className="mat-floating mat-chrome sticky top-0 z-40 pt-[env(safe-area-inset-top)]">
         <div className="mx-auto flex h-14 max-w-3xl items-center justify-between px-4 lg:max-w-5xl xl:max-w-6xl">
-          <Link href="/events" className="display-type whitespace-nowrap text-xl leading-none text-white">
-            OKTAGON <span className="text-accent">GARÁŽ</span>
-                      </Link>
+          <Link href="/events" className="logo-link shrink-0 text-white outline-none focus-visible:ring-2 focus-visible:ring-accent">
+            <LogoWordmark animated className="h-[1.15rem] sm:h-[1.4rem]" />
+          </Link>
           <div className="flex items-center gap-2">
             <DesktopNav isAdmin={isAdmin} userId={user.id} />
             <Link

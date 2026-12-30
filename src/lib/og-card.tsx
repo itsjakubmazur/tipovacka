@@ -1,34 +1,133 @@
-/** Shared building blocks for the OG share cards (result + podium),
- * rendered by Satori in the edge runtime. */
+/** Shared building blocks for the generated pictures (result, podium, season
+ * recap), rendered by Satori in the edge runtime.
+ *
+ * Same world as the app: flat black and yellow, Anton for names and numbers,
+ * cut corners, and the gala's own poster sharp and whole, never under text. */
+import { MARK, WORDMARK } from "@/lib/logo";
 
-// podium colors for the lucide Medal icon (gold / silver / bronze)
-export const MEDAL_COLORS: Record<string, string> = {
-  "1": "#eab308",
-  "2": "#a3a3a3",
-  "3": "#b45309",
-};
+export const YELLOW = "#FFD400";
+export const BLACK = "#000000";
+export const RAISED = "#1b1b1b";
+export const MUTED = "#a3a3a3";
 
-/** Inline lucide "medal" icon - Satori renders raw SVG, and using the
- * same icon family as the app's nav keeps the cards on-style. */
-export function MedalIcon({ color, size }: { color: string; size: number }) {
+/** OKTAGON's covers are all 1920×800 */
+export const POSTER_RATIO = 800 / 1920;
+
+export function Mark({ size, color }: { size: number; color: string }) {
   return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke={color}
-      strokeWidth={2.25}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M7.21 15 2.66 7.14a2 2 0 0 1 .13-2.2L4.4 2.8A2 2 0 0 1 6 2h12a2 2 0 0 1 1.6.8l1.6 2.14a2 2 0 0 1 .14 2.2L16.79 15" />
-      <path d="M11 12 5.12 2.2" />
-      <path d="m13 12 5.88-9.8" />
-      <path d="M8 7h8" />
-      <circle cx="12" cy="17" r="5" />
-      <path d="M12 18v-2h-.5" />
+    <svg width={size} height={size} viewBox="0 0 100 100">
+      <path d={MARK} fill={color} />
     </svg>
+  );
+}
+
+export function Lettering({ height }: { height: number }) {
+  const { width, height: box, white, accent, mark } = WORDMARK;
+  return (
+    <svg width={Math.round((height * width) / box)} height={height} viewBox={`0 0 ${width} ${box}`}>
+      <path d={white} fill="#ffffff" />
+      <path
+        d={MARK}
+        transform={`translate(${mark.x} ${mark.y}) scale(${mark.scale})`}
+        fill="#ffffff"
+      />
+      <path d={accent} fill={YELLOW} />
+    </svg>
+  );
+}
+
+/** A box with the app's cut corners. In plain pixels, because Satori does not
+ * understand calc() inside a polygon. */
+export function cutBox(width: number, height: number, c: number) {
+  const points = [
+    [c, 0],
+    [width - c, 0],
+    [width, c],
+    [width, height - c],
+    [width - c, height],
+    [c, height],
+    [0, height - c],
+    [0, c],
+  ];
+  return {
+    width,
+    height,
+    clipPath: `polygon(${points.map(([x, y]) => `${x}px ${y}px`).join(", ")})`,
+  };
+}
+
+/** Largest Anton size at which the text still fits on one line - Satori can
+ * neither measure nor shrink. Capitals average just under half an em. */
+export function fitDisplay(text: string, maxWidth: number, maxSize: number): number {
+  return Math.min(maxSize, Math.floor(maxWidth / (Math.max(text.length, 1) * 0.5)));
+}
+
+export const upper = (text: string) => text.toLocaleUpperCase("cs");
+
+/** Top of the square pictures: the whole poster, or the label set large next
+ * to the mark when there is none (a season, a gala without a cover). */
+export function PosterTop({
+  src,
+  label,
+  width,
+}: {
+  src: string | null;
+  label: string;
+  width: number;
+}) {
+  const height = Math.round(width * POSTER_RATIO);
+  if (src) {
+    return (
+      /* eslint-disable-next-line @next/next/no-img-element */
+      <img src={src} alt="" width={width} height={height} style={{ objectFit: "cover" }} />
+    );
+  }
+  return (
+    <div
+      style={{
+        display: "flex",
+        position: "relative",
+        alignItems: "center",
+        width,
+        height,
+        padding: "0 60px",
+        backgroundColor: RAISED,
+        overflow: "hidden",
+      }}
+    >
+      <div style={{ position: "absolute", display: "flex", right: -90, top: -75 }}>
+        <Mark size={600} color="#2a2a2a" />
+      </div>
+      <div
+        style={{
+          display: "flex",
+          fontFamily: "Anton",
+          fontSize: fitDisplay(label, width - 120, 170),
+          lineHeight: 1.3,
+          color: "#ffffff",
+        }}
+      >
+        {upper(label)}
+      </div>
+    </div>
+  );
+}
+
+/** Lettering on one side, where to find us on the other. */
+export function CardFooter({ host, height, size }: { host: string; height: number; size: number }) {
+  return (
+    <div
+      style={{
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "space-between",
+        height,
+        padding: "0 60px",
+      }}
+    >
+      <Lettering height={size} />
+      <div style={{ display: "flex", fontSize: Math.round(size * 0.62), color: MUTED }}>{host}</div>
+    </div>
   );
 }
 
@@ -47,27 +146,35 @@ export function safeImageUrl(raw: string | null): string | null {
   return null;
 }
 
-/** Satori's built-in font lacks Czech diacritics, so fetch an Inter
- * subset from Google Fonts containing the card's glyphs (plus the full
- * Czech alphabet as insurance). Returns null on failure - the card then
- * falls back to the default font, just without háčky/čárky. */
-export async function loadCzechFont(text: string): Promise<ArrayBuffer | null> {
-  const czechAlphabet =
-    "aábcčdďeéěfghiíjklmnňoópqrřsštťuúůvwxyýzž AÁBCČDĎEÉĚFGHIÍJKLMNŇOÓPQRŘSŠTŤUÚŮVWXYÝZŽ0123456789.·:%";
+type CardFont = { name: string; data: ArrayBuffer; weight: 400 | 600; style: "normal" };
+
+async function loadGoogleFont(family: string, weight: 400 | 600, text: string): Promise<CardFont | null> {
   try {
-    const cssUrl = `https://fonts.googleapis.com/css2?family=Inter:wght@800&text=${encodeURIComponent(
-      `${text} ${czechAlphabet}`
-    )}`;
+    const cssUrl = `https://fonts.googleapis.com/css2?family=${family}:wght@${weight}&text=${encodeURIComponent(text)}`;
     // no modern browser UA -> Google serves TTF, which Satori can parse
     const css = await (await fetch(cssUrl, { signal: AbortSignal.timeout(3000) })).text();
     const match = css.match(/src: url\((.+?)\) format\('(?:truetype|opentype)'\)/);
     if (!match) return null;
     const resp = await fetch(match[1], { signal: AbortSignal.timeout(3000) });
     if (!resp.ok) return null;
-    return await resp.arrayBuffer();
+    return { name: family, data: await resp.arrayBuffer(), weight, style: "normal" };
   } catch {
     return null;
   }
+}
+
+/** The app's two typefaces, cut down to the glyphs a card can need (what is on
+ * it plus the full Czech alphabet as insurance). Undefined when neither came
+ * through - the card then falls back to Satori's own font, just without
+ * háčky/čárky, instead of failing. */
+export async function loadCardFonts(text: string): Promise<CardFont[] | undefined> {
+  const czechAlphabet =
+    "aábcčdďeéěfghiíjklmnňoópqrřsštťuúůvwxyýzž AÁBCČDĎEÉĚFGHIÍJKLMNŇOÓPQRŘSŠTŤUÚŮVWXYÝZŽ0123456789.,·:%×+-()";
+  const glyphs = [...new Set(`${text}${upper(text)}${czechAlphabet}`)].join("");
+  const fonts = (
+    await Promise.all([loadGoogleFont("Anton", 400, glyphs), loadGoogleFont("Geist", 600, glyphs)])
+  ).filter((font): font is CardFont => font !== null);
+  return fonts.length ? fonts : undefined;
 }
 
 /** Pre-fetches the poster and inlines it as a data URI - if the asset
@@ -89,52 +196,6 @@ export async function fetchImageDataUri(url: string): Promise<string | null> {
   } catch {
     return null;
   }
-}
-
-/** Blurred, darkened poster + readability gradient + yellow brand bar -
- * the common backdrop of every card. Render as the first children of
- * the root flex column. */
-export function CardBackdrop({ imageUrl }: { imageUrl: string | null }) {
-  return (
-    <>
-      {imageUrl && (
-        /* eslint-disable-next-line @next/next/no-img-element */
-        <img
-          src={imageUrl}
-          alt=""
-          width={1400}
-          height={788}
-          style={{
-            position: "absolute",
-            top: -79,
-            left: -100,
-            objectFit: "cover",
-            filter: "blur(22px) brightness(0.5) saturate(1.2)",
-          }}
-        />
-      )}
-      <div
-        style={{
-          position: "absolute",
-          inset: 0,
-          display: "flex",
-          background:
-            "linear-gradient(160deg, rgba(0,0,0,0.55) 0%, rgba(0,0,0,0.35) 45%, rgba(0,0,0,0.82) 100%)",
-        }}
-      />
-      <div
-        style={{
-          position: "absolute",
-          top: 0,
-          left: 0,
-          display: "flex",
-          width: "100%",
-          height: 14,
-          backgroundColor: "#FFD400",
-        }}
-      />
-    </>
-  );
 }
 
 export function pointsWord(n: number): string {

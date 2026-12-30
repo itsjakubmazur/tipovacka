@@ -13,7 +13,7 @@ type Place = { rank: number; userId: string; nick: string; points: number };
 /** The top three of a finished gala (or a whole finished season), as an actual podium.
  *
  * Drawn in plain markup rather than the shareable PNG: the picture cost a
- * couple of seconds and a 1200x630 block on every visit, and three names in a
+ * couple of seconds and a poster-sized block on every visit, and three names in a
  * row is what the standings underneath already give you. A podium *shape*
  * reads as a ceremony instead of more data - and costs nothing to draw.
  *

@@ -1,4 +1,4 @@
-// v3: conservative static-asset caching + push. We deliberately do NOT
+// v4 (new logo): conservative static-asset caching + push. We deliberately do NOT
 // intercept navigations - a navigation fetch handler previously broke first
 // page loads in Safari ("This page couldn't load"), and iOS is our main
 // platform, so it's not worth the risk. This worker only caches same-origin
@@ -6,7 +6,7 @@
 // speeds up repeat loads and survives flaky arena wifi for anything already
 // fetched. Hashed filenames mean a new deploy simply misses the cache and
 // hits the network, so users are never stuck on a stale build.
-const CACHE = "static-v3";
+const CACHE = "static-v4";
 
 self.addEventListener("install", () => {
   self.skipWaiting();
@@ -65,8 +65,9 @@ self.addEventListener("push", (event) => {
   const title = data.title || "OKTAGON GARÁŽ Tipovačka";
   const options = {
     body: data.body || "",
-    icon: "/icon",
-    badge: "/icon",
+    icon: "/icon?v=2",
+    // Android paints this one a single colour, so it is the bare white mark
+    badge: "/badge.png",
     data: { url: data.url || "/" },
   };
   // same tag = the new one takes the old one's place, still with a sound

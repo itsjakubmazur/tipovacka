@@ -133,7 +133,7 @@ export function InstallPrompt() {
         )}
       >
         <div className="flex items-center gap-2.5">
-          <Image src="/icon" alt="" width={36} height={36} unoptimized className="size-9 shrink-0 rounded-lg" />
+          <Image src="/icon?v=2" alt="" width={36} height={36} unoptimized className="size-9 shrink-0 rounded-lg" />
           <p className="min-w-0 flex-1 text-sm font-semibold leading-tight">{guide.title}</p>
           <button
             type="button"

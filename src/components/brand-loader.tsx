@@ -1,15 +1,14 @@
-/** Branded full-page loading state - the OKTAGON GARÁŽ wordmark with a
- * yellow shimmer sweeping across it (see .brand-loader in globals.css).
- * Used by the route loading.tsx files instead of skeleton boxes. */
-export function BrandLoader() {
+import { LogoStrike } from "@/components/logo";
+import { cn } from "@/lib/utils";
+
+/** Branded loading state: the two spikes of the logo shooting out of the ring
+ * and meeting (see .logo-loop in globals.css). Used by the route loading.tsx
+ * files instead of skeleton boxes. */
+export function BrandLoader({ className }: { className?: string }) {
   return (
-    <div className="flex min-h-[70vh] flex-col items-center justify-center gap-2 px-4">
-      <span className="brand-loader whitespace-nowrap text-3xl font-bold tracking-tight">
-        OKTAGON GARÁŽ
-      </span>
-      <span className="text-xs font-semibold tracking-[0.3em] text-neutral-600 dark:text-neutral-400">
-        Tipovačka
-      </span>
+    <div role="status" className={cn("flex min-h-[70vh] flex-col items-center justify-center px-4", className)}>
+      <LogoStrike className="size-24 dark:text-accent" />
+      <span className="sr-only">Načítám…</span>
     </div>
   );
 }
