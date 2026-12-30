@@ -10,8 +10,8 @@ startovné mezi sebou, mimo appku).
 
 - App: Next.js 16, React 19, Tailwind 4, PWA + Web Push
 - Data: Supabase (RLS je autorizační vrstva; browser píše přes anon klíč)
-- Scraper / cron / push: `scraper/` (pytest), spouštěné z GitHub Actions přes
-  `/api/cron-tick`
+- Scraper / cron / push: `scraper/` (pytest), spouštěné z GitHub Actions;
+  cron-job.org každých pět minut spouští `scraper-cron.yml` přímo
 
 ## Local setup
 

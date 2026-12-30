@@ -3,7 +3,6 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getEventsListShared, type EventsListRow } from "@/lib/data/events-list";
-import { getMyDuel } from "@/lib/data/rivalry";
 import { TeaserEventCard } from "@/components/events/teaser-event-card";
 import { WelcomeCard } from "@/components/events/welcome-card";
 import { EventCard, eventLabel } from "@/components/events/event-card";
@@ -134,7 +133,6 @@ export default async function EventsPage({
     .filter((e) => e.status !== "draft" || showDrafts || e.id === teaserDraft?.id)
     .sort((a, b) => Number(a.is_archive) - Number(b.is_archive));
 
-  const duel = teaserDraft ? await getMyDuel(teaserDraft.id, user.id) : null;
   const teaser = (event: EventsListRow, isLead: boolean) => (
     <TeaserEventCard
       key={event.id}
@@ -146,13 +144,7 @@ export default async function EventsPage({
       imageUrl={event.image_url}
       href={showDrafts ? `/events/${event.id}` : undefined}
       lead={isLead}
-    >
-      {isLead && duel && (
-        <p className="border-t border-black/10 pt-3 text-sm dark:border-white/10">
-          V souboji tě čeká <strong className="text-yellow-700 dark:text-accent">{duel.nickB}</strong>
-        </p>
-      )}
-    </TeaserEventCard>
+    />
   );
 
   return (

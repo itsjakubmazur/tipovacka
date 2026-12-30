@@ -30,7 +30,6 @@ type BoardRow = {
 const getGalaResults = unstable_cache(
   async (): Promise<GalaResult[]> => {
     const supabase = createCachedClient();
-    // Drafts included: the draw for the next gala is out before its card is.
     const { data: events, error } = await supabase
       .from("events")
       .select("id, number, name, event_date, status, lock_at")
@@ -70,17 +69,35 @@ const getGalaResults = unstable_cache(
       if ((data ?? []).length < PAGE) break;
     }
 
+    // Who is in the duel draw. Only season two on, where duels are played.
+    const drawn = visible.filter((e) => seasonOf(e.event_date) > FIRST_SEASON).map((e) => e.id);
+    const tippers = new Map(drawn.map((id) => [id, new Set<string>()]));
+    for (let from = 0; drawn.length > 0; from += PAGE) {
+      const { data, error: tipsError } = await supabase
+        .from("predictions")
+        .select("id, user_id, fights!inner(event_id)")
+        .in("fights.event_id", drawn)
+        .order("id")
+        .range(from, from + PAGE - 1);
+      if (tipsError) throw new Error(`rivalry tippers: ${tipsError.message}`);
+      for (const tip of (data ?? []) as unknown as { user_id: string; fights: { event_id: string } }[]) {
+        tippers.get(tip.fights.event_id)?.add(tip.user_id);
+      }
+      if ((data ?? []).length < PAGE) break;
+    }
+
     return real.map((event) => ({
       id: event.id,
       label: event.number ? `OKTAGON ${event.number}` : event.name,
       date: event.event_date,
       completed: event.status === "completed",
+      tippers: tippers.has(event.id) ? [...tippers.get(event.id)!] : null,
       board: rows
         .filter((row) => row.event_id === event.id)
         .map((row) => ({ userId: row.user_id, points: row.points })),
     }));
   },
-  ["rivalry-galas"],
+  ["rivalry-galas-2"],
   { tags: ["leaderboard-global"], revalidate: SAFETY_NET_SECONDS }
 );
 
@@ -143,7 +160,7 @@ export async function getBeltNight(): Promise<BeltNight | null> {
 export type NamedDuel = Duel & { nickA: string; nickB: string };
 export type DuelSeason = {
   table: (DuelRecord & { nickname: string })[];
-  /** the gala being drawn or played now, else the last finished one */
+  /** the last gala that has been drawn */
   gala: { id: string; label: string; date: string; completed: boolean } | null;
   duels: NamedDuel[];
 };

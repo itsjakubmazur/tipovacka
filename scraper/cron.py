@@ -59,6 +59,8 @@ Does eight things, in order:
    season's champion to everyone, each with their own final rank.
 """
 
+import hashlib
+import hmac
 import os
 
 from datetime import datetime, timedelta, timezone
@@ -647,6 +649,33 @@ def send_lock_notifications(db: SupabaseClient, now: datetime) -> None:
                 {"lock_notified_at": now.isoformat()},
                 {"id": f"eq.{event['id']}"},
             )
+
+
+def post_chat_topics(now: datetime) -> None:
+    """Has the web app post its own topics (the duel draw, the belt, the
+    weigh-in) into the kecárna; the rules for them live there. Right before
+    send_comment_notifications, so the push goes out in the same run.
+
+    Signed with a key both sides already hold. The key itself never travels:
+    whoever ends up answering at that address learns only a signature that
+    expires in minutes."""
+    app_url = os.environ.get("APP_URL")
+    if not app_url:
+        return
+    stamp = str(int(now.timestamp()))
+    signature = hmac.new(
+        os.environ["SUPABASE_SERVICE_ROLE_KEY"].encode(), f"chat-topics:{stamp}".encode(), hashlib.sha256
+    ).hexdigest()
+    # a bonus: whatever happens here must not stop results from being fetched
+    try:
+        resp = requests.post(
+            f"{app_url.rstrip('/')}/api/internal/chat-topics",
+            headers={"X-Timestamp": stamp, "X-Signature": signature},
+            timeout=30,
+        )
+        print(f"Témata do kecárny: HTTP {resp.status_code} {resp.text[:200]}")
+    except requests.RequestException as exc:
+        print(f"Témata do kecárny se nepodařilo poslat: {exc}")
 
 
 def send_comment_notifications(db: SupabaseClient, now: datetime) -> None:
@@ -1287,6 +1316,7 @@ def main() -> None:
     refresh_odds(db, now)
     send_lock_reminders(db, now)
     send_lock_notifications(db, now)
+    post_chat_topics(now)
     send_comment_notifications(db, now)
     check_results(db, now)
     recheck_completed_results(db, now)

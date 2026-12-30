@@ -1,6 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
 import type { NextRequest } from "next/server";
-import { postChatTopics } from "@/lib/data/chat-topics";
 
 const REPO = "itsjakubmazur/tipovacka";
 const WORKFLOW = "scraper-cron.yml";
@@ -151,14 +150,6 @@ export async function GET(request: NextRequest) {
   const token = process.env.GITHUB_DISPATCH_TOKEN;
   if (!token) {
     return Response.json({ error: "GITHUB_DISPATCH_TOKEN not configured" }, { status: 500 });
-  }
-
-  // Conversation starters are a bonus: whatever happens here must not stop
-  // results from being fetched.
-  try {
-    await postChatTopics(serviceClient());
-  } catch (err) {
-    console.error("chat topics failed", err);
   }
 
   let reason: string | null;

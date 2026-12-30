@@ -6,6 +6,7 @@ const gala = (n: number, date: string, board: [string, number][], completed = tr
   label: `OKTAGON ${n}`,
   date,
   completed,
+  tippers: completed ? board.map(([userId]) => userId) : null,
   board: board.map(([userId, points]) => ({ userId, points })),
 });
 const names = (n: number) => Array.from({ length: n }, (_, i) => `p${String(i).padStart(2, "0")}`);
@@ -60,14 +61,19 @@ describe("duels", () => {
     expect(after.map((d) => [d.a, d.b])).toEqual(before);
   });
 
-  it("draws the next gala before anyone tips, but not the one after it", () => {
-    const duels = playDuels([
-      history,
-      gala(101, "2027-01-16T18:00:00Z", [], false),
-      gala(102, "2027-02-16T18:00:00Z", [], false),
-    ]);
-    expect(new Set(duels.map((d) => d.galaId))).toEqual(new Set(["g101"]));
+  it("draws only at the deadline, from those who tipped", () => {
+    const next = gala(101, "2027-01-16T18:00:00Z", [], false);
+    expect(playDuels([history, next])).toEqual([]);
+    const locked = { ...next, tippers: ["a", "b", "c"], board: [] };
+    const duels = playDuels([history, locked]);
+    expect(duels.flatMap((d) => [d.a, d.b]).filter(Boolean).sort()).toEqual(["a", "b", "c"]);
     expect(duels.every((d) => d.outcome === null)).toBe(true);
+  });
+
+  it("keeps the pairs when a called-off fight drops someone from the board", () => {
+    const g101 = full(101, "2027-01-16T18:00:00Z", players);
+    const pairs = (g: GalaResult) => playDuels([g]).map((d) => [d.a, d.b]);
+    expect(pairs({ ...g101, board: g101.board.slice(1) })).toEqual(pairs(g101));
   });
 
   it("avoids rematches across a season's worth of galas", () => {
@@ -77,15 +83,10 @@ describe("duels", () => {
     expect(seen.length - new Set(seen).size).toBeLessThanOrEqual(6);
   });
 
-  it("a no-show loses, two no-shows cancel out, a newcomer meets the average", () => {
-    const two = [gala(100, "2026-12-28T18:00:00Z", [["a", 5], ["b", 4]])];
-    const forfeit = playDuels([...two, gala(101, "2027-01-16T18:00:00Z", [["a", 0], ["new", 10]])]);
-    expect(duelTable(forfeit).map((r) => [r.userId, r.wins, r.losses, r.difference])).toEqual([
-      ["new", 1, 0, 5],
-      ["a", 1, 0, 0],
-      ["b", 0, 1, 0],
-    ]);
-    const nobody = playDuels([...two, gala(101, "2027-01-16T18:00:00Z", [["new", 10]])]);
-    expect(duelTable(nobody).map((r) => r.userId)).toEqual(["new"]);
+  it("scores 2 for a win, 1 for a draw", () => {
+    const won = playDuels([gala(101, "2027-01-16T18:00:00Z", [["a", 10], ["b", 4]])]);
+    expect(duelTable(won).map((r) => [r.userId, r.score, r.difference])).toEqual([["a", 2, 6], ["b", 0, -6]]);
+    const even = playDuels([gala(101, "2027-01-16T18:00:00Z", [["a", 4], ["b", 4]])]);
+    expect(duelTable(even).map((r) => r.score)).toEqual([1, 1]);
   });
 });

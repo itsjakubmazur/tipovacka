@@ -1,5 +1,5 @@
 /** What the app throws into the kecárna by itself, so that there is something
- * to talk about between galas. Written here, posted by /api/cron-tick; every
+ * to talk about between galas. Written here, posted by /api/internal/chat-topics; every
  * topic has a key, so it can only ever appear once.
  *
  * A new card, the entry-fee winner and corrected results are announced by the
