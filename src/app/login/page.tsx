@@ -19,7 +19,7 @@ export default async function LoginPage({
 
   return (
     <div className="flex min-h-[80vh] flex-col items-center justify-center gap-6 px-4 py-12">
-      <Wordmark className="text-2xl" />
+      <Wordmark compact />
       <div className="mat-surface w-full max-w-sm rounded-2xl border p-6">
         <LoginForm initialMode={initialMode} />
       </div>

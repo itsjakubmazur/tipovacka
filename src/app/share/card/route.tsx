@@ -1,16 +1,24 @@
 import { ImageResponse } from "next/og";
 import type { NextRequest } from "next/server";
+import { BELT_HEIGHT, BELT_WIDTH, beltDrawing } from "@/lib/belt-drawing";
 import {
-  CardBackdrop,
-  MEDAL_COLORS,
-  MedalIcon,
+  BLACK,
+  CardFooter,
+  PosterTop,
+  YELLOW,
+  cutBox,
   fetchImageDataUri,
-  loadCzechFont,
+  fitDisplay,
+  loadCardFonts,
   pointsWord,
   safeImageUrl,
+  upper,
 } from "@/lib/og-card";
 
 export const runtime = "edge";
+
+/** Square: fills a chat bubble, and the poster fits across it uncropped. */
+const SIZE = 1080;
 
 // Renders the shareable result card as a PNG. Param values come from the
 // share link itself (friends-app trust model - no signing).
@@ -21,17 +29,17 @@ export async function GET(request: NextRequest) {
   const points = params.get("points") ?? "0";
   const rank = params.get("rank");
   const total = params.get("total");
-  // Optional highlight ribbon for a special moment (perfect card, bold-pick
-  // upset, ...). Free text from the share link, capped so it can't blow up
-  // the layout.
+  // Optional line for a special moment (perfect card, bold-pick upset, ...).
+  // Free text from the share link, capped so it can't blow up the layout.
   const moment = params.get("moment")?.slice(0, 40) || null;
   const rawImageUrl = safeImageUrl(params.get("img"));
-  const imageUrl = rawImageUrl ? await fetchImageDataUri(rawImageUrl) : null;
+  const host = request.nextUrl.host;
+  const won = rank === "1";
 
-  const rankLabel = rank ? `${rank}. místo${total ? ` z ${total}` : ""}` : null;
-  const footer = `TIPNI SI TAKY · ${request.nextUrl.host.toUpperCase()}`;
-  const allText = `OKTAGON GARÁŽ TIPOVAČKA ${event} ${nick} ${points} ${rankLabel ?? ""} ${moment ?? ""} ${footer}`;
-  const fontData = await loadCzechFont(allText);
+  const [imageUrl, fonts] = await Promise.all([
+    rawImageUrl ? fetchImageDataUri(rawImageUrl) : null,
+    loadCardFonts(`${event}${nick}${points}${moment ?? ""}${host}`),
+  ]);
 
   return new ImageResponse(
     (
@@ -41,127 +49,79 @@ export async function GET(request: NextRequest) {
           height: "100%",
           display: "flex",
           flexDirection: "column",
-          backgroundColor: "#0a0a0a",
+          backgroundColor: BLACK,
           color: "#ffffff",
-          fontFamily: "sans-serif",
+          fontFamily: "Geist",
         }}
       >
-        <CardBackdrop imageUrl={imageUrl} />
+        <PosterTop src={imageUrl} label={event} width={SIZE} />
 
         <div
           style={{
             display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            justifyContent: "center",
             flex: 1,
-            gap: 4,
-            paddingTop: 34,
-            paddingBottom: 6,
+            flexDirection: "column",
+            justifyContent: "center",
+            padding: "0 60px",
           }}
         >
-          <div style={{ display: "flex", fontSize: 40, fontWeight: 800, letterSpacing: -1 }}>
-            OKTAGON<span style={{ color: "#FFD400", marginLeft: 12 }}>GARÁŽ</span>
-          </div>
-          <div style={{ display: "flex", fontSize: 19, letterSpacing: 9, color: "#d4d4d4" }}>
-            TIPOVAČKA
-          </div>
-
-          {moment && (
-            <div
-              style={{
-                display: "flex",
-                marginTop: 18,
-                padding: "6px 24px",
-                borderRadius: 999,
-                backgroundColor: "#FFD400",
-                color: "#0a0a0a",
-                fontSize: 24,
-                fontWeight: 800,
-                letterSpacing: 1,
-                textTransform: "uppercase",
-              }}
-            >
-              {moment}
-            </div>
-          )}
-
           <div
             style={{
               display: "flex",
-              marginTop: 22,
-              padding: "8px 28px",
-              border: "3px solid #FFD400",
-              borderRadius: 999,
-              fontSize: 27,
-              fontWeight: 700,
-              color: "#FFD400",
-              backgroundColor: "rgba(0,0,0,0.35)",
+              fontFamily: "Anton",
+              fontSize: fitDisplay(nick, SIZE - 120, 116),
+              lineHeight: 1.3,
             }}
           >
-            {event}
+            {upper(nick)}
           </div>
+          <div style={{ display: "flex", gap: 24, fontSize: 34, color: "#d4d4d4" }}>
+            <span>{event}</span>
+            {moment && <span style={{ color: YELLOW }}>{moment}</span>}
+          </div>
+        </div>
 
-          <div style={{ display: "flex", fontSize: 56, fontWeight: 800, marginTop: 24 }}>{nick}</div>
-
-          <div
-            style={{
-              display: "flex",
-              // Satori has no real baseline alignment - align bottoms and
-              // lift the small word by the difference in descent space
-              alignItems: "flex-end",
-              marginTop: 6,
-              color: "#FFD400",
-              fontWeight: 800,
-              textShadow: "0 6px 40px rgba(255,212,0,0.45)",
-            }}
-          >
-            <span style={{ fontSize: 145, lineHeight: 1 }}>{points}</span>
-            <span style={{ fontSize: 48, lineHeight: 1, marginLeft: 14, paddingBottom: 19 }}>
+        {/* the result, painted */}
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            margin: "0 30px",
+            padding: "0 44px 0 34px",
+            backgroundColor: YELLOW,
+            color: BLACK,
+            ...cutBox(SIZE - 60, 270, 34),
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "flex-end" }}>
+            <span style={{ fontFamily: "Anton", fontSize: 230, lineHeight: 1 }}>{points}</span>
+            <span style={{ fontSize: 44, lineHeight: 1, marginLeft: 18, paddingBottom: 40 }}>
               {pointsWord(Number(points))}
             </span>
           </div>
-
-          {rankLabel && (
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 12,
-                marginTop: 16,
-                padding: "10px 32px",
-                borderRadius: 999,
-                backgroundColor: "rgba(255,255,255,0.14)",
-                fontSize: 34,
-                fontWeight: 700,
-              }}
+          {won && (
+            <svg
+              width={250}
+              height={Math.round((250 * BELT_HEIGHT) / BELT_WIDTH)}
+              viewBox={`0 0 ${BELT_WIDTH} ${BELT_HEIGHT}`}
             >
-              {rank && MEDAL_COLORS[rank] && <MedalIcon color={MEDAL_COLORS[rank]} size={38} />}
-              {rankLabel}
+              {beltDrawing("card")}
+            </svg>
+          )}
+          {rank && (
+            <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end" }}>
+              <span style={{ fontFamily: "Anton", fontSize: 88, lineHeight: 1.3 }}>
+                {`${rank}. MÍSTO`}
+              </span>
+              {total && <span style={{ fontSize: 34 }}>{`z ${total}`}</span>}
             </div>
           )}
         </div>
 
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "center",
-            paddingBottom: 22,
-            fontSize: 20,
-            letterSpacing: 3,
-            color: "#a3a3a3",
-          }}
-        >
-          {footer}
-        </div>
+        <CardFooter host={host} height={120} size={46} />
       </div>
     ),
-    {
-      width: 1200,
-      height: 630,
-      fonts: fontData
-        ? [{ name: "Inter", data: fontData, weight: 800 as const, style: "normal" as const }]
-        : undefined,
-    }
+    { width: SIZE, height: SIZE, fonts }
   );
 }

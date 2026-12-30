@@ -64,6 +64,26 @@ get a small 4px radius. Large pieces (fight cards, the winner, duels) use
 escape a card (sheets, dialogs) goes through a portal into `<body>`, and focus
 rings inside it are drawn inset.
 
+## Logo
+
+An octagon ring with two notched spikes growing out of it and meeting head on.
+It lives in `src/lib/logo.ts` as outlines and is drawn through
+`src/components/logo.tsx`; nothing else may redraw it. `LogoMark` alone from
+40px up, its `small` cut below that. `LogoWordmark` carries the mark as the
+second O. Yellow on black, or all black on the light page.
+
+It moves in one way: the spikes leave the ring and meet. What comes after is
+revealed along the slant between them (the splash breaks in two there, a
+finished picture is wiped in with it). Once, never in a loop, except while
+something is loading.
+
+## Generated pictures
+
+`src/app/share/*`: result and podium are 1080 square, the season recap a
+1080×1920 story. The gala's poster is shown whole and sharp with no text over
+it, names and numbers are Anton, the result sits on a yellow plate with cut
+corners. Satori does not understand `calc()` inside a polygon; use `cutBox`.
+
 ## Type
 
 - `.display-type` (Anton, uppercase): surnames, page titles, section titles,
@@ -81,7 +101,7 @@ belt; second and third sit below it.
 ## The belt and duels
 
 The belt is the only object drawn with real gold and shading, so it reads as a
-thing you can hold. Do not reuse that treatment. Duels and comparisons use
+thing you can hold: the mark cast in the middle, light running over it once. Do not reuse that treatment. Duels and comparisons use
 `VersusPoster`: two tippers billed the way fighters are.
 
 ## Fight card, front and back

@@ -29,7 +29,7 @@ export async function generateMetadata({
     openGraph: {
       title,
       description: "OKTAGON GARÁŽ Tipovačka - tipni si taky!",
-      images: [{ url: `/share/card?${query.toString()}`, width: 1200, height: 630 }],
+      images: [{ url: `/share/card?${query.toString()}`, width: 1080, height: 1080 }],
     },
   };
 }

@@ -1,16 +1,17 @@
 "use client";
 
 import { useState } from "react";
+import { LogoStrike } from "@/components/logo";
 import { cn } from "@/lib/utils";
 
 /** Wrapper for the on-the-fly generated share PNGs (result card,
  * podium). Rendering them takes a couple of seconds server-side, so a
- * brand shimmer fills the reserved space until the image arrives -
+ * moving logo fills the reserved space until the image arrives -
  * otherwise the card area just sits blank and looks broken. */
 export function GeneratedCardImage({
   src,
   alt,
-  aspect = "aspect-[1200/630]",
+  aspect = "aspect-square",
 }: {
   src: string;
   alt: string;
@@ -22,31 +23,25 @@ export function GeneratedCardImage({
   return (
     <div
       className={cn(
-        "mat-surface relative w-full overflow-hidden rounded-xl border",
+        "relative w-full max-w-md overflow-hidden bg-black",
         aspect
       )}
     >
       {!loaded && (
-        // The placeholder backdrop is always near-black (matching the card
-        // being generated), so pin the shimmer's base color to light - the
-        // theme variable would make it black-on-black in light mode.
-        <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-neutral-950 [--foreground:#ededed]">
-          <span className="brand-loader whitespace-nowrap text-xl font-bold tracking-tight">
-            OKTAGON GARÁŽ
-          </span>
-          <span className="text-xs font-semibold tracking-[0.3em] text-neutral-500">
-            Generuji grafiku…
-          </span>
+        // Always black, like the picture it stands in for.
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black">
+          <LogoStrike className="size-16 text-accent" />
+          <span className="text-sm text-neutral-400">Kreslím obrázek…</span>
         </div>
       )}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={src}
         alt={alt}
-        width={1200}
-        height={630}
+        width={1080}
+        height={1080}
         onLoad={() => setLoaded(true)}
-        className={cn("w-full transition-opacity duration-300", loaded ? "opacity-100" : "opacity-0")}
+        className={cn("relative w-full", loaded ? "slant-wipe" : "opacity-0")}
       />
     </div>
   );

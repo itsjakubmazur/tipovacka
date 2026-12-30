@@ -8,6 +8,7 @@ const PUBLIC_EXACT = new Set([
   "/sw.js",
   "/icon",
   "/apple-icon",
+  "/opengraph-image",
 ]);
 
 const PUBLIC_PREFIXES = ["/share/", "/auth/", "/api/"];

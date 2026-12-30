@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useEffect, useState } from "react";
 import { Share2, Swords, Ghost, MessageCircle, Award, Flame, Crown } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { LogoWordmark } from "@/components/logo";
 import { GeneratedCardImage } from "@/components/leaderboard/generated-card-image";
 import type { Scene } from "@/lib/wrapped-scenes";
 import { usePrefersReducedMotion } from "@/lib/use-reduced-motion";
@@ -18,9 +19,7 @@ export function WrappedScene({ scene }: { scene: Scene }) {
     case "intro":
       return (
         <Frame>
-          <p className="text-sm font-semibold text-white/60">
-            OKTAGON GARÁŽ Tipovačka
-          </p>
+          <LogoWordmark animated className="h-6" />
           <h2 className="wrapped-display text-6xl leading-[0.9] sm:text-8xl">
             Sezóna
             <br />

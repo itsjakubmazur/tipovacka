@@ -5,6 +5,7 @@ import { Anton, Geist, Geist_Mono } from "next/font/google";
 import { ThemeProvider } from "next-themes";
 import "./globals.css";
 import { AppExtras } from "@/components/app-extras";
+import { LogoWordmark } from "@/components/logo";
 import { NavBar } from "@/components/nav-bar";
 import { PushPromptBanner } from "@/components/push/push-prompt-banner";
 import { BankAccountPromptBanner } from "@/components/profile/bank-account-prompt-banner";
@@ -20,9 +21,8 @@ function NavBarFallback() {
   return (
     <header className="mat-floating mat-chrome sticky top-0 z-40">
       <div className="mx-auto flex h-14 max-w-3xl items-center justify-between px-4 lg:max-w-5xl xl:max-w-6xl">
-        <Link href="/" className="whitespace-nowrap font-bold tracking-tight text-white">
-          OKTAGON <span className="text-accent">GARÁŽ</span>
-          <span className="hidden sm:inline"> Tipovačka</span>
+        <Link href="/" className="shrink-0 text-white">
+          <LogoWordmark className="h-[1.15rem] sm:h-[1.4rem]" />
         </Link>
       </div>
     </header>

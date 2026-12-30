@@ -82,6 +82,7 @@ describe("isPublicPath", () => {
   it("keeps login and share public", () => {
     expect(isPublicPath("/login")).toBe(true);
     expect(isPublicPath("/share/card")).toBe(true);
+    expect(isPublicPath("/opengraph-image")).toBe(true);
     expect(isPublicPath("/api/cron-tick")).toBe(true);
   });
 

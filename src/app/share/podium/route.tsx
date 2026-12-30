@@ -1,31 +1,32 @@
 import { ImageResponse } from "next/og";
 import type { NextRequest } from "next/server";
+import { BELT_HEIGHT, BELT_WIDTH, beltDrawing } from "@/lib/belt-drawing";
 import {
-  CardBackdrop,
-  MEDAL_COLORS,
-  MedalIcon,
+  BLACK,
+  CardFooter,
+  PosterTop,
+  RAISED,
+  YELLOW,
+  cutBox,
   fetchImageDataUri,
-  loadCzechFont,
-  pointsWord,
+  fitDisplay,
+  loadCardFonts,
   safeImageUrl,
+  upper,
 } from "@/lib/og-card";
 
 export const runtime = "edge";
 
-// Podium block heights, silver / gold / bronze in display order
-const PODIUM = [
-  { rank: 2, height: 120 },
-  { rank: 1, height: 170 },
-  { rank: 3, height: 90 },
-];
+const SIZE = 1080;
 
-// Renders the top-3 podium card for an event as a PNG. Params:
+// Renders the top three of an event as a PNG, billed the way the app does it:
+// the winner on yellow with the belt, the other two underneath. Params:
 // event, img, n1/p1, n2/p2, n3/p3 (nickname/points per rank).
 export async function GET(request: NextRequest) {
   const params = request.nextUrl.searchParams;
   const event = params.get("event") ?? "OKTAGON";
   const rawImageUrl = safeImageUrl(params.get("img"));
-  const imageUrl = rawImageUrl ? await fetchImageDataUri(rawImageUrl) : null;
+  const host = request.nextUrl.host;
 
   const places = [1, 2, 3]
     .map((rank) => ({
@@ -34,12 +35,13 @@ export async function GET(request: NextRequest) {
       points: params.get(`p${rank}`),
     }))
     .filter((p): p is { rank: number; nick: string; points: string } => !!p.nick && p.points != null);
+  const winner = places.find((p) => p.rank === 1);
+  const others = places.filter((p) => p.rank !== 1);
 
-  const footer = `TIPNI SI TAKY · ${request.nextUrl.host.toUpperCase()}`;
-  const allText = `OKTAGON GARÁŽ TIPOVAČKA NEJLEPŠÍ TIPÉŘI ${event} ${places
-    .map((p) => `${p.nick} ${p.points}`)
-    .join(" ")} ${footer}`;
-  const fontData = await loadCzechFont(allText);
+  const [imageUrl, fonts] = await Promise.all([
+    rawImageUrl ? fetchImageDataUri(rawImageUrl) : null,
+    loadCardFonts(`${event}${host}${places.map((p) => p.nick + p.points).join("")}`),
+  ]);
 
   return new ImageResponse(
     (
@@ -49,146 +51,94 @@ export async function GET(request: NextRequest) {
           height: "100%",
           display: "flex",
           flexDirection: "column",
-          backgroundColor: "#0a0a0a",
+          backgroundColor: BLACK,
           color: "#ffffff",
-          fontFamily: "sans-serif",
+          fontFamily: "Geist",
         }}
       >
-        <CardBackdrop imageUrl={imageUrl} />
+        <PosterTop src={imageUrl} label={event} width={SIZE} />
 
-        <div
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            paddingTop: 44,
-            gap: 4,
-          }}
-        >
-          <div style={{ display: "flex", fontSize: 38, fontWeight: 800, letterSpacing: -1 }}>
-            OKTAGON<span style={{ color: "#FFD400", marginLeft: 12 }}>GARÁŽ</span>
-          </div>
-          <div
-            style={{
-              display: "flex",
-              marginTop: 14,
-              padding: "8px 28px",
-              border: "3px solid #FFD400",
-              borderRadius: 999,
-              fontSize: 26,
-              fontWeight: 700,
-              color: "#FFD400",
-              backgroundColor: "rgba(0,0,0,0.35)",
-            }}
-          >
-            {event} · NEJLEPŠÍ TIPÉŘI
-          </div>
-        </div>
-
-        {/* podium */}
         <div
           style={{
             display: "flex",
             flex: 1,
-            alignItems: "flex-end",
-            justifyContent: "center",
-            gap: 26,
-            padding: "0 80px",
+            flexDirection: "column",
+            gap: 12,
+            padding: "12px 30px 0",
           }}
         >
-          {PODIUM.map(({ rank, height }) => {
-            const place = places.find((p) => p.rank === rank);
-            if (!place) return <div key={rank} style={{ display: "flex", width: 280 }} />;
-            return (
+          {winner && (
+            <div
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                justifyContent: "space-between",
+                padding: "26px 40px 14px",
+                backgroundColor: YELLOW,
+                color: BLACK,
+                ...cutBox(SIZE - 60, 352, 34),
+              }}
+            >
+              <div style={{ display: "flex", justifyContent: "space-between" }}>
+                <span style={{ fontSize: 34 }}>{imageUrl ? `Vítěz ${event}` : "Vítěz"}</span>
+                <svg
+                  width={320}
+                  height={Math.round((320 * BELT_HEIGHT) / BELT_WIDTH)}
+                  viewBox={`0 0 ${BELT_WIDTH} ${BELT_HEIGHT}`}
+                >
+                  {beltDrawing("podium")}
+                </svg>
+              </div>
               <div
-                key={rank}
                 style={{
                   display: "flex",
-                  flexDirection: "column",
-                  alignItems: "center",
-                  width: 300,
-                  gap: 10,
+                  alignItems: "flex-end",
+                  justifyContent: "space-between",
+                  fontFamily: "Anton",
+                  lineHeight: 1.3,
                 }}
               >
-                <MedalIcon color={MEDAL_COLORS[String(rank)]} size={rank === 1 ? 62 : 48} />
+                <span style={{ fontSize: fitDisplay(winner.nick, 680, 124) }}>{upper(winner.nick)}</span>
+                <span style={{ fontSize: 124 }}>{winner.points}</span>
+              </div>
+            </div>
+          )}
+          {others.length > 0 && (
+            <div style={{ display: "flex", gap: 12 }}>
+              {others.map((place) => (
                 <div
+                  key={place.rank}
                   style={{
                     display: "flex",
-                    fontSize: rank === 1 ? 44 : 34,
-                    fontWeight: 800,
-                    maxWidth: 300,
+                    flexDirection: "column",
+                    padding: "18px 30px 0",
+                    backgroundColor: RAISED,
+                    ...cutBox((SIZE - 72) / 2, 150, 24),
                   }}
                 >
-                  {place.nick}
-                </div>
-                <div
-                  style={{
-                    display: "flex",
-                    // Satori has no real baseline alignment - align bottoms
-                    // and lift the small word by the descent difference
-                    alignItems: "flex-end",
-                    gap: 8,
-                    color: "#FFD400",
-                    fontWeight: 800,
-                  }}
-                >
-                  <span style={{ fontSize: rank === 1 ? 56 : 42, lineHeight: 1 }}>{place.points}</span>
-                  <span
+                  <span style={{ fontSize: 26, color: "#d4d4d4" }}>{`${place.rank}. místo`}</span>
+                  <div
                     style={{
-                      fontSize: rank === 1 ? 26 : 21,
-                      lineHeight: 1,
-                      paddingBottom: rank === 1 ? 6 : 4,
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      height: 84,
+                      fontFamily: "Anton",
+                      lineHeight: 1.3,
                     }}
                   >
-                    {pointsWord(Number(place.points))}
-                  </span>
+                    <span style={{ fontSize: fitDisplay(place.nick, 330, 60) }}>{upper(place.nick)}</span>
+                    <span style={{ fontSize: 60 }}>{place.points}</span>
+                  </div>
                 </div>
-                <div
-                  style={{
-                    display: "flex",
-                    alignItems: "flex-start",
-                    justifyContent: "center",
-                    width: "100%",
-                    height,
-                    paddingTop: 10,
-                    borderRadius: "14px 14px 0 0",
-                    background:
-                      rank === 1
-                        ? "linear-gradient(180deg, rgba(255,212,0,0.85), rgba(255,212,0,0.25))"
-                        : "linear-gradient(180deg, rgba(255,255,255,0.35), rgba(255,255,255,0.08))",
-                    fontSize: 44,
-                    fontWeight: 800,
-                    color: rank === 1 ? "#000000" : "#ffffff",
-                  }}
-                >
-                  {rank}.
-                </div>
-              </div>
-            );
-          })}
+              ))}
+            </div>
+          )}
         </div>
 
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "center",
-            paddingBottom: 20,
-            paddingTop: 14,
-            fontSize: 20,
-            letterSpacing: 3,
-            color: "#a3a3a3",
-          }}
-        >
-          {footer}
-        </div>
+        <CardFooter host={host} height={104} size={44} />
       </div>
     ),
-    {
-      width: 1200,
-      height: 630,
-      fonts: fontData
-        ? [{ name: "Inter", data: fontData, weight: 800 as const, style: "normal" as const }]
-        : undefined,
-    }
+    { width: SIZE, height: SIZE, fonts }
   );
 }

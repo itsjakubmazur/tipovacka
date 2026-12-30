@@ -1,16 +1,34 @@
 import { ImageResponse } from "next/og";
 import type { NextRequest } from "next/server";
-import { fetchImageDataUri, loadCzechFont, pointsWord, safeImageUrl } from "@/lib/og-card";
+import {
+  BLACK,
+  CardFooter,
+  MUTED,
+  Mark,
+  POSTER_RATIO,
+  RAISED,
+  YELLOW,
+  cutBox,
+  fetchImageDataUri,
+  fitDisplay,
+  loadCardFonts,
+  pointsWord,
+  safeImageUrl,
+  upper,
+} from "@/lib/og-card";
 
 export const runtime = "edge";
 
 /** Portrait, because this card exists to be posted into a story or a group
- * chat - the old 1200×630 landscape was the wrong shape for both. */
+ * chat - landscape was the wrong shape for both. */
 const WIDTH = 1080;
 const HEIGHT = 1920;
-/** Enough posters to read as a mosaic, few enough that inlining them as data
- * URIs doesn't blow up the edge function. */
+/** Enough posters for a wall, few enough that inlining them as data URIs
+ * doesn't blow up the edge function. */
 const MAX_POSTERS = 6;
+/** Phones lay their own buttons over the top and bottom of a story, so the
+ * wall of posters takes the top and nothing important sits lower than this. */
+const WALL_HEIGHT = 620;
 
 // Season-recap ("Wrapped") share card. Param values come from the share
 // link itself - same friends-app trust model as /share/card.
@@ -27,47 +45,44 @@ export async function GET(request: NextRequest) {
   const balance = params.get("balance");
   const typeName = params.get("type");
   const typeCode = params.get("code");
+  const host = request.nextUrl.host;
+
+  const facts = [
+    typeName ? ["Tipérský typ", typeCode ? `${typeName} (${typeCode})` : typeName] : null,
+    wins && Number(wins) > 0 ? ["Král večera", `${wins}×`] : null,
+    accuracy ? ["Úspěšnost", `${accuracy} %`] : null,
+    best ? ["Nejlepší večer", best] : null,
+    balance ? ["Startovné", `${Number(balance) >= 0 ? "+" : ""}${balance} Kč`] : null,
+  ].filter((fact): fact is [string, string] => fact !== null);
 
   // Only OKTAGON's own asset host, and only what actually loads - a slow or
-  // missing poster costs the mosaic a tile, not the whole card.
+  // missing poster costs the wall a tile, not the whole card.
   const posterUrls = params
     .getAll("poster")
     .map(safeImageUrl)
     .filter((url): url is string => url !== null)
     .slice(0, MAX_POSTERS);
-  const posters = (await Promise.all(posterUrls.map(fetchImageDataUri))).filter(
-    (uri): uri is string => uri !== null
-  );
+  const [loaded, fonts] = await Promise.all([
+    Promise.all(posterUrls.map(fetchImageDataUri)),
+    loadCardFonts(`${season}${nick}${points}${host}${facts.flat().join("")}`),
+  ]);
+  const posters = loaded.filter((uri): uri is string => uri !== null);
 
-  const rankLabel = rank ? `${rank}. místo${total ? ` z ${total}` : ""}` : null;
-  const footer = `TIPNI SI TAKY · ${request.nextUrl.host.toUpperCase()}`;
-  const chips = [
-    wins && Number(wins) > 0 ? `${wins}× král večera` : null,
-    accuracy ? `Úspěšnost ${accuracy} %` : null,
-    best ? `Nejlepší večer: ${best}` : null,
-    balance ? `Startovné: ${Number(balance) >= 0 ? "+" : ""}${balance} Kč` : null,
-  ].filter(Boolean) as string[];
-
-  const allText = `OKTAGON GARÁŽ TIPOVAČKA SEZÓNA ${season} ${nick} ${points} ${
-    rankLabel ?? ""
-  } ${typeName ?? ""} ${typeCode ?? ""} ${chips.join(" ")} ${pointsWord(Number(points))} ${footer}`;
-  const fontData = await loadCzechFont(allText);
-
-  // Tiles are laid out by hand rather than with a wrapping flex row: Satori's
-  // wrap support is shaky, and an explicit 3×N grid of absolutely placed
-  // images is predictable.
-  const columns = 3;
-  const tileWidth = Math.ceil((WIDTH * 1.6) / columns);
-  const tileHeight = Math.round(tileWidth * 1.33);
-  const rows = posters.length ? Math.ceil((HEIGHT * 1.4) / tileHeight) : 0;
+  // Laid out by hand: Satori's wrapping is shaky, absolutely placed images are
+  // predictable. Rows are shifted like bricks and tilted along the logo's own
+  // slant, big enough to run off every edge.
+  const tileWidth = 620;
+  const tileHeight = Math.round(tileWidth * POSTER_RATIO);
   const tiles: { src: string; left: number; top: number }[] = [];
-  for (let row = 0; row < rows; row += 1) {
-    for (let col = 0; col < columns; col += 1) {
-      tiles.push({
-        src: posters[(row * columns + col) % posters.length],
-        left: col * tileWidth,
-        top: row * tileHeight,
-      });
+  if (posters.length > 0) {
+    for (let row = 0; row < 6; row += 1) {
+      for (let col = 0; col < 3; col += 1) {
+        tiles.push({
+          src: posters[(row * 2 + col) % posters.length],
+          left: col * (tileWidth + 14) - (row % 2) * 310 - 160,
+          top: row * (tileHeight + 14) - 330,
+        });
+      }
     }
   }
 
@@ -79,211 +94,129 @@ export async function GET(request: NextRequest) {
           height: "100%",
           display: "flex",
           flexDirection: "column",
-          backgroundColor: "#0a0a0a",
+          backgroundColor: BLACK,
           color: "#ffffff",
-          fontFamily: "sans-serif",
+          fontFamily: "Geist",
         }}
       >
-        {/* the season's own posters, tilted and blurred into a backdrop */}
-        {tiles.length > 0 && (
-          <div
-            style={{
-              position: "absolute",
-              left: -WIDTH * 0.3,
-              top: -HEIGHT * 0.2,
-              width: WIDTH * 1.6,
-              height: HEIGHT * 1.4,
-              display: "flex",
-              transform: "rotate(-8deg)",
-              filter: "blur(26px) brightness(0.55) saturate(1.25)",
-            }}
-          >
-            {tiles.map((tile, i) => (
-              /* eslint-disable-next-line @next/next/no-img-element */
-              <img
-                key={i}
-                src={tile.src}
-                alt=""
-                width={tileWidth - 10}
-                height={tileHeight - 10}
-                style={{
-                  position: "absolute",
-                  left: tile.left,
-                  top: tile.top,
-                  objectFit: "cover",
-                  borderRadius: 24,
-                }}
-              />
-            ))}
-          </div>
-        )}
-
+        {/* the season's own posters, cut off along the slant */}
         <div
           style={{
-            position: "absolute",
-            inset: 0,
+            position: "relative",
             display: "flex",
-            background:
-              "linear-gradient(160deg, rgba(0,0,0,0.6) 0%, rgba(0,0,0,0.4) 40%, rgba(0,0,0,0.88) 100%)",
-          }}
-        />
-        <div
-          style={{
-            position: "absolute",
-            top: 0,
-            left: 0,
-            display: "flex",
-            width: "100%",
-            height: 20,
-            backgroundColor: "#FFD400",
-          }}
-        />
-
-        <div
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            justifyContent: "center",
-            flex: 1,
-            gap: 6,
-            paddingTop: 60,
-            paddingBottom: 40,
-            paddingLeft: 60,
-            paddingRight: 60,
+            width: WIDTH,
+            height: WALL_HEIGHT,
+            overflow: "hidden",
+            backgroundColor: RAISED,
+            clipPath: `polygon(0px 0px, ${WIDTH}px 0px, ${WIDTH}px ${WALL_HEIGHT - 190}px, 0px ${WALL_HEIGHT}px)`,
           }}
         >
-          <div style={{ display: "flex", fontSize: 54, fontWeight: 800, letterSpacing: -1 }}>
-            OKTAGON<span style={{ color: "#FFD400", marginLeft: 16 }}>GARÁŽ</span>
-          </div>
-          <div style={{ display: "flex", fontSize: 24, letterSpacing: 12, color: "#d4d4d4" }}>
-            TIPOVAČKA
-          </div>
-
-          <div
-            style={{
-              display: "flex",
-              marginTop: 36,
-              padding: "12px 40px",
-              border: "4px solid #FFD400",
-              borderRadius: 999,
-              fontSize: 36,
-              fontWeight: 700,
-              color: "#FFD400",
-              backgroundColor: "rgba(0,0,0,0.35)",
-            }}
-          >
-            SEZÓNA {season}
-          </div>
-
-          <div style={{ display: "flex", fontSize: 76, fontWeight: 800, marginTop: 40 }}>{nick}</div>
-
-          <div
-            style={{
-              display: "flex",
-              alignItems: "flex-end",
-              marginTop: 8,
-              color: "#FFD400",
-              fontWeight: 800,
-              textShadow: "0 8px 60px rgba(255,212,0,0.45)",
-            }}
-          >
-            <span style={{ fontSize: 200, lineHeight: 1 }}>{points}</span>
-            <span style={{ fontSize: 64, lineHeight: 1, marginLeft: 20, paddingBottom: 24 }}>
-              {pointsWord(Number(points))}
-            </span>
-          </div>
-
-          {rankLabel && (
+          {tiles.length > 0 ? (
             <div
               style={{
+                position: "absolute",
+                left: 0,
+                top: 0,
+                width: WIDTH,
+                height: WALL_HEIGHT,
                 display: "flex",
-                marginTop: 20,
-                padding: "12px 40px",
-                borderRadius: 999,
-                backgroundColor: "rgba(255,255,255,0.14)",
-                fontSize: 42,
-                fontWeight: 700,
+                transform: "rotate(-10deg)",
               }}
             >
-              {rankLabel}
-            </div>
-          )}
-
-          {typeName && (
-            <div
-              style={{
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "center",
-                marginTop: 56,
-                gap: 4,
-              }}
-            >
-              <div style={{ display: "flex", fontSize: 22, letterSpacing: 8, color: "#a3a3a3" }}>
-                TIPÉRSKÝ TYP
-              </div>
-              {typeCode && (
-                <div
-                  style={{ display: "flex", fontSize: 26, letterSpacing: 14, color: "#FFD400" }}
-                >
-                  {typeCode}
-                </div>
-              )}
-              <div style={{ display: "flex", fontSize: 68, fontWeight: 800 }}>{typeName}</div>
-            </div>
-          )}
-
-          {chips.length > 0 && (
-            <div
-              style={{
-                display: "flex",
-                gap: 16,
-                marginTop: 48,
-                flexWrap: "wrap",
-                justifyContent: "center",
-              }}
-            >
-              {chips.map((chip) => (
-                <div
-                  key={chip}
-                  style={{
-                    display: "flex",
-                    padding: "12px 28px",
-                    borderRadius: 999,
-                    backgroundColor: "rgba(255,212,0,0.16)",
-                    border: "2px solid rgba(255,212,0,0.5)",
-                    fontSize: 30,
-                    fontWeight: 700,
-                  }}
-                >
-                  {chip}
-                </div>
+              {tiles.map((tile, i) => (
+                /* eslint-disable-next-line @next/next/no-img-element */
+                <img
+                  key={i}
+                  src={tile.src}
+                  alt=""
+                  width={tileWidth}
+                  height={tileHeight}
+                  style={{ position: "absolute", left: tile.left, top: tile.top, objectFit: "cover" }}
+                />
               ))}
             </div>
+          ) : (
+            <div style={{ position: "absolute", display: "flex", left: 240, top: -60 }}>
+              <Mark size={600} color="#2a2a2a" />
+            </div>
           )}
         </div>
 
         <div
           style={{
             display: "flex",
-            justifyContent: "center",
-            paddingBottom: 48,
-            fontSize: 26,
-            letterSpacing: 4,
-            color: "#a3a3a3",
+            flex: 1,
+            flexDirection: "column",
+            padding: "0 60px",
           }}
         >
-          {footer}
+          <div style={{ display: "flex", fontSize: 44, color: YELLOW }}>{`Sezóna ${season}`}</div>
+          <div
+            style={{
+              display: "flex",
+              fontFamily: "Anton",
+              fontSize: fitDisplay(nick, WIDTH - 120, 170),
+              lineHeight: 1.3,
+            }}
+          >
+            {upper(nick)}
+          </div>
+
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              marginTop: 20,
+              padding: "0 44px 0 34px",
+              backgroundColor: YELLOW,
+              color: BLACK,
+              ...cutBox(WIDTH - 120, 290, 34),
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "flex-end" }}>
+              <span
+                style={{ fontFamily: "Anton", fontSize: points.length > 3 ? 200 : 240, lineHeight: 1 }}
+              >
+                {points}
+              </span>
+              <span style={{ fontSize: 44, lineHeight: 1, marginLeft: 18, paddingBottom: 42 }}>
+                {pointsWord(Number(points))}
+              </span>
+            </div>
+            {rank && (
+              <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end" }}>
+                <span style={{ fontFamily: "Anton", fontSize: 88, lineHeight: 1.3 }}>
+                  {`${rank}. MÍSTO`}
+                </span>
+                {total && <span style={{ fontSize: 34 }}>{`z ${total}`}</span>}
+              </div>
+            )}
+          </div>
+
+          <div style={{ display: "flex", flexDirection: "column", marginTop: 26 }}>
+            {facts.map(([label, value], i) => (
+              <div
+                key={label}
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  height: 88,
+                  borderTop: i === 0 ? "none" : "2px solid #333333",
+                  fontSize: 36,
+                }}
+              >
+                <span style={{ color: MUTED }}>{label}</span>
+                <span>{value}</span>
+              </div>
+            ))}
+          </div>
         </div>
+
+        <CardFooter host={host} height={190} size={54} />
       </div>
     ),
-    {
-      width: WIDTH,
-      height: HEIGHT,
-      fonts: fontData
-        ? [{ name: "Inter", data: fontData, weight: 800 as const, style: "normal" as const }]
-        : undefined,
-    }
+    { width: WIDTH, height: HEIGHT, fonts }
   );
 }
