@@ -61,14 +61,34 @@ test("after the lock nothing can be picked", async ({ page, context, request }) 
   await expect(page.getByRole("button", { name: /^Tipnout/ })).toHaveCount(0);
 });
 
-test("finished fights are one line each and open on tap", async ({ page, context, request }) => {
+test("a graded gala leads with the main event, the rest are lines with your tip", async ({ page, context, request }) => {
   const event = await signIn(context, request, "done");
   await open(page, `/events/${event}`);
-  const row = firstFight(page).getByRole("button").first();
+  const party = (n: number) => page.locator("[id^=fight-]").nth(n).getByText("Jak tipovala parta").filter({ visible: true });
+  await expect(party(0)).toBeVisible();
+
+  const second = page.locator("[id^=fight-]").nth(1);
+  const row = second.getByRole("button").first();
   await expect(row).toHaveAttribute("aria-expanded", "false");
+  await expect(row.getByText("Tvůj tip")).toBeVisible();
   await row.click();
   await expect(row).toHaveAttribute("aria-expanded", "true");
-  await expect(firstFight(page).getByText("Jak tipovala parta").filter({ visible: true })).toBeVisible();
+  await expect(party(1)).toBeVisible();
+});
+
+test("full cards are remembered until folded again", async ({ page, context, request }) => {
+  const event = await signIn(context, request, "done");
+  await open(page, `/events/${event}`);
+  const full = page.locator("#fights").getByText("Jak tipovala parta").filter({ visible: true });
+  await expect(full).toHaveCount(1);
+  await page.getByRole("button", { name: "Rozbalit vše" }).click();
+  await expect(full).toHaveCount(6);
+  await expect.poll(async () => (await context.cookies()).find((c) => c.name === "card_view")?.value).toBe("full");
+  await page.reload();
+  await expect(full).toHaveCount(6);
+  await page.getByRole("button", { name: "Sbalit vše" }).click();
+  await expect(full).toHaveCount(1);
+  await expect.poll(async () => (await context.cookies()).find((c) => c.name === "card_view")?.value).toBe("rows");
 });
 
 test("the duel is drawn at the deadline, its table and the belt are on show", async ({ page, context, request }) => {
