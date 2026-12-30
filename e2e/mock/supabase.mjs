@@ -115,7 +115,7 @@ createServer(async (req, res) => {
     return req.headers.authorization?.includes(session.access_token) ? send(200, user) : send(401, { msg: "no session" });
   }
   if (url.pathname === "/auth/v1/token") return send(200, session);
-  if (url.pathname.endsWith("/rpc/event_winner_bank_account")) return send(200, null);
+  if (url.pathname.endsWith("/rpc/event_winner_bank_account")) return send(200, "19-2000145399/0800");
   if (url.pathname.startsWith("/rest/v1/rpc/")) return send(200, []);
   if (!url.pathname.startsWith("/rest/v1/")) return send(404, { message: "not mocked" });
 

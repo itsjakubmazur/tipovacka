@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { PayoutStatus } from "@/components/events/payout-status";
 import { QrPayment } from "@/components/events/qr-payment";
 import { czAccountToIban } from "@/lib/cz-payment";
-import { STARTOVNE_CZK } from "@/lib/startovne";
+import { PAYOUT_CARD_ID, STARTOVNE_CZK } from "@/lib/startovne";
 
 /** Startovné settlement card: winner-takes-all pool at 50 Kč per
  * tipping participant, settled peer-to-peer (bank transfer, outside
@@ -70,7 +70,7 @@ export async function EventPayoutPool({
     // under a divider - was tall enough to push the whole column into its own
     // scrollbar. Amount and recipient are each stated once, and the QR carries
     // the account number, the button and the debtors alongside it.
-    <div className="flex flex-col gap-2.5 rounded-xl mat-accent-soft border p-3.5">
+    <div id={PAYOUT_CARD_ID} className="flex flex-col gap-2.5 rounded-xl mat-accent-soft border p-3.5">
       <div>
         <p className="flex items-center gap-1.5 text-sm font-semibold">
           <Wallet className="size-4 text-yellow-700 dark:text-accent" />
@@ -80,7 +80,7 @@ export async function EventPayoutPool({
           Vyhrál/a <strong>{winnerName}</strong> a bere <strong>{pot} Kč</strong>
           <span className="text-neutral-600 dark:text-neutral-400">
             {" "}
-            · {STARTOVNE_CZK} Kč od {others.length} tipérů
+            · {STARTOVNE_CZK} Kč od {others.length} {others.length === 1 ? "tipéra" : "tipérů"}
           </span>
         </p>
       </div>

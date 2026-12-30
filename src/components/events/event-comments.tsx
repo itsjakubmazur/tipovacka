@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { MessageCircle, X } from "lucide-react";
 import { ChatThread } from "@/components/chat/chat-thread";
 import { LiveFightPoll } from "@/components/events/live-fight-poll";
+import { PAYOUT_CARD_ID } from "@/lib/startovne";
+import { useBubbleBlocked } from "@/lib/use-bubble-blocked";
 import { useChatUnread } from "@/lib/use-chat-unread";
 import { useKeyboardInset } from "@/lib/use-keyboard-inset";
 import { useMediaQuery } from "@/lib/use-media-query";
@@ -38,7 +40,9 @@ export function EventComments({
 }) {
   const [open, setOpen] = useState(false);
   const docked = useMediaQuery("(min-width: 1024px)");
-  const hidden = useScrolledDown();
+  const scrolledDown = useScrolledDown();
+  const overPayment = useBubbleBlocked(PAYOUT_CARD_ID);
+  const hidden = scrolledDown || overPayment;
   const unread = useChatUnread(userId);
   const sheetOpen = open && !docked;
   // Lifts the sheet above the on-screen keyboard instead of letting the
@@ -81,8 +85,8 @@ export function EventComments({
         aria-label={unread > 0 ? `Otevřít kecárnu, nové zprávy: ${unread}` : "Otevřít kecárnu"}
         // Icon only: with the word spelled out it was wide enough to cover
         // text on whatever card was at the bottom of the screen. Steps aside on
-        // the way down and comes back the moment you reach up; while it is
-        // out it must be neither tappable nor read out.
+        // the way down and comes back the moment you reach up, and never sits
+        // on the payment QR; while it is out it must be neither tappable nor read out.
         aria-hidden={hidden}
         tabIndex={hidden ? -1 : undefined}
         className={cn(

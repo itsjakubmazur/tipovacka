@@ -165,9 +165,12 @@ export default async function EventDetailPage({
           for a gala without a poster, in a screen reader, or when the image
           hasn't loaded. */}
       <PageHeading facts={posterLine}>
-        {event.number ? `OKTAGON ${event.number}` : event.name}
+        {/* The number belongs to the name, so the two never part. On a phone
+            the subtitle gets its own line: inline, it made the balanced
+            heading break right between them. */}
+        {event.number ? <span className="whitespace-nowrap">OKTAGON {event.number}</span> : event.name}{" "}
         {event.subtitle && (
-          <span className="ml-2 font-sans text-base font-semibold normal-case text-yellow-700 dark:text-accent">
+          <span className="mt-1 block font-sans text-base font-semibold normal-case leading-snug text-yellow-700 lg:mt-0 lg:inline dark:text-accent">
             {event.subtitle}
           </span>
         )}
