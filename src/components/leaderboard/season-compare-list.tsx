@@ -13,6 +13,7 @@ type SeasonLeaderboardRow = {
   user_id: string;
   nickname: string | null;
   points: number;
+  duel_points?: number;
   events_played: number;
 };
 
@@ -93,6 +94,7 @@ export function SeasonCompareList({
             </Link>
             <span className="block truncate text-sm text-neutral-600 dark:text-neutral-400">
               {row.events_played} {galasWord(row.events_played)}
+              {row.duel_points ? ` · souboje +${row.duel_points}` : ""}
               {gapToNext > 0 && ` · −${gapToNext} na ${i}. místo`}
             </span>
           </div>

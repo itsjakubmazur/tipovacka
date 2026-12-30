@@ -12,7 +12,7 @@ export async function DuelBoard({ season, currentUserId }: { season: number; cur
       <div className="mat-surface rounded-xl border p-6 text-center">
         <p className="display-type text-2xl">Souboje se teprve rozlosují</p>
         <p className="mx-auto mt-2 max-w-md text-sm text-neutral-600 dark:text-neutral-400">
-          Na každý galavečer dostaneš jednoho soupeře. Kdo z vás dá víc bodů, bere souboj. Losuje se
+          Na každý galavečer dostaneš jednoho soupeře. Kdo z vás dá víc bodů, bere 2 bonusové body do sezóny. Losuje se
           hned po uzávěrce tipů mezi těmi, kdo natipovali.
         </p>
       </div>
@@ -43,7 +43,7 @@ export async function DuelBoard({ season, currentUserId }: { season: number; cur
       <section className="flex flex-col gap-2">
         <h2 className="text-lg font-semibold">Tabulka soubojů</h2>
         <p className="text-sm text-neutral-600 dark:text-neutral-400">
-          Výhra 2 body, remíza 1. Při shodě rozhoduje rozdíl skóre.
+          Výhra +2 body, remíza +1. Stejné body se ti přičtou i do sezóny. Při shodě rozhoduje rozdíl skóre.
         </p>
         {table.length === 0 ? (
           <p className="mat-surface rounded-xl border p-4 text-sm text-neutral-600 dark:text-neutral-400">

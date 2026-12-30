@@ -27,6 +27,8 @@ export type SeasonLeaderboardRow = {
   fights_correct_winner: number;
   perfect_cards: number;
   earliest_prediction_at: string | null;
+  /** included in points */
+  duel_points?: number;
   events_played: number;
 };
 
@@ -173,9 +175,7 @@ export function getSeasonLeaderboard(season: number) {
       const supabase = createCachedClient();
       const { data } = await supabase
         .from("season_leaderboard")
-        .select(
-          "user_id, nickname, points, fights_correct_winner, perfect_cards, earliest_prediction_at, events_played"
-        )
+        .select("*")
         .eq("season", season)
         .order("points", { ascending: false })
         .order("fights_correct_winner", { ascending: false })

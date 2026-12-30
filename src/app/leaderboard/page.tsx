@@ -310,6 +310,7 @@ export default async function LeaderboardPage({
                   <p>Vítěz zápasu: +1 · způsob ukončení: +1 · kolo (nebo „na body”): +1 — tedy max 3 body za zápas.</p>
                   <p>Jistotka: jeden zápas na galavečer si můžeš označit hvězdičkou — body z něj se ti počítají dvakrát.</p>
                   <p>Zápas večera: +2, když ho trefíš.</p>
+                  <p>Souboj: výhra +2, remíza +1. Počítá se jen do sezóny, ne do pořadí galavečera.</p>
                   <p>Perfektní karta: +5, pokud uhodneš vítěze úplně všech zápasů na kartě.</p>
                   <p>
                     Při shodě bodů rozhoduje: 1) víc uhodnutých vítězů, 2) perfektní karta, 3) kdo odeslal tipy dřív.

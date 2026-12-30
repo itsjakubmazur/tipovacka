@@ -171,6 +171,20 @@ export function averagePoints(board: { points: number }[]): number {
   return Math.round(board.reduce((sum, row) => sum + row.points, 0) / board.length);
 }
 
+export const DUEL_WIN = 2;
+export const DUEL_DRAW = 1;
+
+/** What finished duels are worth in the season standings; losers are left out. */
+export function duelPoints(duels: Duel[]): { galaId: string; userId: string; points: number }[] {
+  return duels.flatMap((duel) => {
+    if (!duel.outcome) return [];
+    const winners = duel.outcome === "draw" ? [duel.a, duel.b] : [duel.outcome === "a" ? duel.a : duel.b];
+    const points = duel.outcome === "draw" ? DUEL_DRAW : DUEL_WIN;
+    // null is the party's average, which collects nothing
+    return winners.flatMap((userId) => (userId === null ? [] : [{ galaId: duel.galaId, userId, points }]));
+  });
+}
+
 export type DuelRecord = {
   userId: string;
   wins: number;
@@ -188,7 +202,7 @@ export function duelTable(duels: Duel[]): DuelRecord[] {
     const row =
       table.get(userId) ?? { userId, wins: 0, draws: 0, losses: 0, score: 0, difference: 0 };
     row[result] += 1;
-    row.score += result === "wins" ? 2 : result === "draws" ? 1 : 0;
+    row.score += result === "wins" ? DUEL_WIN : result === "draws" ? DUEL_DRAW : 0;
     row.difference += difference;
     table.set(userId, row);
   };

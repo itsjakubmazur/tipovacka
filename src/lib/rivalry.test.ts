@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { beltHistory, drawPairs, duelTable, playDuels, type GalaResult } from "./rivalry";
+import { beltHistory, drawPairs, duelPoints, duelTable, playDuels, type GalaResult } from "./rivalry";
 
 const gala = (n: number, date: string, board: [string, number][], completed = true): GalaResult => ({
   id: `g${n}`,
@@ -88,5 +88,16 @@ describe("duels", () => {
     expect(duelTable(won).map((r) => [r.userId, r.score, r.difference])).toEqual([["a", 2, 6], ["b", 0, -6]]);
     const even = playDuels([gala(101, "2027-01-16T18:00:00Z", [["a", 4], ["b", 4]])]);
     expect(duelTable(even).map((r) => r.score)).toEqual([1, 1]);
+  });
+
+  it("pays the season bonus only for finished duels, and never to the average", () => {
+    const g101 = gala(101, "2027-01-16T18:00:00Z", [["a", 10], ["b", 4]]);
+    expect(duelPoints(playDuels([g101]))).toEqual([{ galaId: "g101", userId: "a", points: 2 }]);
+    expect(duelPoints(playDuels([{ ...g101, completed: false }]))).toEqual([]);
+    const even = playDuels([gala(101, "2027-01-16T18:00:00Z", [["a", 4], ["b", 4]])]);
+    expect(duelPoints(even).map((d) => d.points)).toEqual([1, 1]);
+    const odd = duelPoints(playDuels([full(102, "2027-02-16T18:00:00Z", names(3))]));
+    expect(odd.every((d) => d.userId !== null)).toBe(true);
+    expect(odd.reduce((sum, d) => sum + d.points, 0)).toBeLessThanOrEqual(4);
   });
 });

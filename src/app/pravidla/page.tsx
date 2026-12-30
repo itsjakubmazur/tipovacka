@@ -127,7 +127,7 @@ export default function RulesPage() {
 
       <Card icon={<Crown className="size-5" />} title="Žebříček a pořadí">
         <p>
-          Body se sčítají za celý galavečer i za celou sezónu. Když mají dva stejně bodů, rozhoduje kdo
+          Body se sčítají za celý galavečer i za celou sezónu, do sezóny navíc bonus za souboje. Když mají dva stejně bodů, rozhoduje kdo
           trefil víc vítězů, pak kdo měl perfektní kartu, a nakonec kdo tipoval dřív.
         </p>
         <p>
@@ -154,10 +154,13 @@ export default function RulesPage() {
           mezi těmi, kdo natipovali, a tak, abyste se co nejmíň opakovali.
         </p>
         <p>
-          Kdo dá víc bodů, bere do tabulky soubojů <strong>2 body</strong>, za remízu je bod pro oba. Při
+          Kdo dá víc bodů, bere <strong>2 bonusové body do sezóny</strong>, za remízu má každý 1. Při
           lichém počtu hraje jeden proti průměru celé party.
         </p>
-        <p>Souboje mají vlastní tabulku a do sezónního pořadí se nepočítají.</p>
+        <p>
+          Pořadí galavečera, startovné ani virtuální pás souboje nemění. Kdo jich vyhrál nejvíc, ukáže
+          tabulka soubojů v žebříčku.
+        </p>
       </Card>
 
       <Card icon={<Wallet className="size-5" />} title="Startovné">

@@ -251,6 +251,7 @@ export function createDb(state = "open") {
   return {
     profiles, fighters, events, fights, predictions, bold_picks, bonus_predictions, event_leaderboard,
     season_leaderboard: [...seasons.values()],
+    duel_points: [],
     group_season_leaderboard: [...seasons.values()].filter((r) => Number(r.user_id.slice(-2)) < 7),
     fighter_oktagon_fights: history,
     event_fight_counts: events.map((e) => ({

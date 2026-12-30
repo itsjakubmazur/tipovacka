@@ -32,7 +32,9 @@ export type SeasonStats = {
   events: SeasonEvent[];
   /** the ones this tipper actually played, oldest first */
   nights: Night[];
+  /** the season standings' number, duel bonus included */
   totalPoints: number;
+  duelPoints: number;
   seasonRank: number | null;
   seasonTotal: number | null;
   eventWins: number;
@@ -173,7 +175,7 @@ export async function loadSeasonStats(
       .eq("status", "completed"),
     supabase
       .from("season_leaderboard")
-      .select("user_id, points, fights_correct_winner, perfect_cards, earliest_prediction_at")
+      .select("*")
       .eq("season", season)
       .order("points", { ascending: false })
       .order("fights_correct_winner", { ascending: false })
@@ -194,7 +196,6 @@ export async function loadSeasonStats(
   ]);
 
   const myRowByEvent = new Map((myRows ?? []).map((r) => [r.event_id, r]));
-  const totalPoints = (myRows ?? []).reduce((sum, r) => sum + r.points, 0);
 
   const rowsByEvent = new Map<string, typeof allRows>();
   for (const row of allRows ?? []) {
@@ -250,6 +251,9 @@ export async function loadSeasonStats(
   }
 
   const seasonIndex = (seasonRows ?? []).findIndex((r) => r.user_id === userId);
+  const seasonRow = seasonRows?.[seasonIndex];
+  const totalPoints: number =
+    seasonRow?.points ?? (myRows ?? []).reduce((sum, r) => sum + r.points, 0);
 
   // The rival you split the season with - most galas contested, then the
   // tightest record. A 6-5 across every gala is a story; 1-0 isn't.
@@ -461,6 +465,7 @@ export async function loadSeasonStats(
     events,
     nights: played,
     totalPoints,
+    duelPoints: seasonRow?.duel_points ?? 0,
     seasonRank: seasonIndex >= 0 ? seasonIndex + 1 : null,
     seasonTotal: seasonRows?.length ?? null,
     eventWins,

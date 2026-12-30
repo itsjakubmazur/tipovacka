@@ -77,7 +77,7 @@ test("the duel is drawn at the deadline, its table and the belt are on show", as
   await expect(firstFight(page)).toBeVisible();
   await expect(page.getByRole("heading", { name: "Tvůj souboj" })).toHaveCount(0);
   await page.goto("/leaderboard?view=duels");
-  await expect(page.getByText("Souboje se teprve rozlosují")).toBeVisible();
+  await expect(page.getByText("Souboje se teprve rozlosují").filter({ visible: true })).toBeVisible();
 
   event = await signIn(context, request, "live");
   await page.goto(`/events/${event}`);
