@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { usePathname } from "next/navigation";
-import { BeltArt } from "@/components/belt/belt-art";
+import { Belt3D } from "@/components/belt/belt-art";
 import { Confetti } from "@/components/confetti";
 
 const KEY = "belt-seen";
@@ -75,7 +75,7 @@ export function BeltCeremony({
       {previous && !defended && (
         <p className="belt-previous display-type relative mt-3 text-3xl">{previous}</p>
       )}
-      <BeltArt className="belt-travel relative mt-6 w-full max-w-md" />
+      <Belt3D className="belt-travel relative mt-6 w-full max-w-md" />
       <p className="belt-name display-type relative mt-6 max-w-full break-words text-6xl leading-none text-accent sm:text-8xl">
         {holder}
       </p>
