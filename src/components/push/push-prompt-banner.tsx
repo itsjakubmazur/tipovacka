@@ -65,21 +65,21 @@ export function PushPromptBanner() {
   // iOS exposes PushManager only inside an installed web app, so the advice
   // was addressed to people who could not see it.)
   return (
-    <div className="glass-accent flex flex-wrap items-center justify-between gap-3 px-4 py-2 text-sm font-medium">
+    <div className="flex items-center justify-between gap-2 bg-raised pl-4 text-sm font-medium">
       <button
         type="button"
         onClick={enable}
         disabled={loading}
-        className="flex items-center gap-2 text-left disabled:opacity-70"
+        className="flex min-h-12 flex-1 items-center gap-2.5 text-left disabled:opacity-70"
       >
-        <Bell className="size-4 shrink-0" />
+        <Bell className="size-4 shrink-0 text-yellow-700 dark:text-accent" />
         {loading
           ? "Zapínám upozornění…"
-          : "Zapni si upozornění na uzávěrky tipů a novinky kolem karty!"}
+          : "Zapni si upozornění na uzávěrky tipů"}
       </button>
-      <div className="flex items-center gap-3">
-        {error && <span className="text-red-900">{error}</span>}
-        <button type="button" onClick={dismiss} aria-label="Zavřít">
+      <div className="flex items-center">
+        {error && <span className="text-red-700 dark:text-red-300">{error}</span>}
+        <button type="button" onClick={dismiss} aria-label="Zavřít" className="flex size-12 items-center justify-center">
           <X className="size-4" />
         </button>
       </div>

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { FightMatchup } from "@/components/predictions/fight-matchup";
-import { FightPreview, hasFightPreview } from "@/components/fights/fight-preview";
+import { FightPreview } from "@/components/fights/fight-preview";
 import { FightStatsPanel, hasAnyStats } from "@/components/fights/fight-stats-panel";
 import { fightStatsFromRow, type FightStatsRow } from "@/lib/fight-stats-row";
 import { describeHistoryResult } from "@/lib/fighter-history";
@@ -93,7 +93,7 @@ export function HistoryFightDetail({ entry }: { entry: FighterHistoryEntry }) {
   const opponentLink = entry.opponent_fighter_id ? (
     <Link
       href={`/fighters/${entry.opponent_fighter_id}`}
-      className="inline-flex items-center gap-1.5 text-sm font-medium text-yellow-600 outline-none transition-colors hover:text-yellow-700 focus-visible:ring-2 focus-visible:ring-accent dark:text-accent dark:hover:text-yellow-300"
+      className="inline-flex items-center gap-1.5 text-sm font-medium text-yellow-700 outline-none transition-colors hover:text-yellow-700 focus-visible:ring-2 focus-visible:ring-accent dark:text-accent dark:hover:text-yellow-300"
     >
       Profil: {entry.opponent_name}
       <ArrowRight className="size-4" />
@@ -102,14 +102,14 @@ export function HistoryFightDetail({ entry }: { entry: FighterHistoryEntry }) {
 
   if (state === "loading") {
     return (
-      <div className="px-3 py-4 text-sm text-neutral-500 dark:text-neutral-400">Načítám zápas…</div>
+      <div className="px-3 py-4 text-sm text-neutral-600 dark:text-neutral-400">Načítám zápas…</div>
     );
   }
 
   if (state === "missing" || !fight) {
     return (
       <div className="flex flex-col gap-3 px-3 py-4">
-        <p className="text-sm text-neutral-500 dark:text-neutral-400">
+        <p className="text-sm text-neutral-600 dark:text-neutral-400">
           Tenhle zápas nemáme v kartě — {entry.event_label}, {describeHistoryResult(entry)}. Do
           archivu jsme brali jen turnaje OKTAGONU a FABRIQU.
         </p>
@@ -125,7 +125,7 @@ export function HistoryFightDetail({ entry }: { entry: FighterHistoryEntry }) {
           never a tip here to pin on anybody. */}
       <FightMatchup fight={fight} eager />
 
-      {hasFightPreview(fight) && (
+      {fight.preview && (
         <div className="px-4">
           <FightPreview fight={fight} />
         </div>
@@ -134,7 +134,7 @@ export function HistoryFightDetail({ entry }: { entry: FighterHistoryEntry }) {
       {hasAnyStats(stats ?? undefined) && <FightStatsPanel fight={fight} stats={stats!} />}
 
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4">
-        <span className="text-xs text-neutral-500 dark:text-neutral-400">
+        <span className="text-xs text-neutral-600 dark:text-neutral-400">
           {[entry.event_label, fight.weight_class, entry.title_fight ? "o titul" : null]
             .filter(Boolean)
             .join(" · ")}

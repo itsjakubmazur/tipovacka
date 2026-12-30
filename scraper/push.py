@@ -13,14 +13,30 @@ VAPID_PRIVATE_KEY = os.environ["VAPID_PRIVATE_KEY"]
 VAPID_CLAIMS = {"sub": os.environ["VAPID_SUBJECT"]}
 
 
-def send_to_subscription(db: SupabaseClient, subscription: dict, title: str, body: str, url: str) -> None:
+def send_to_subscription(
+    db: SupabaseClient,
+    subscription: dict,
+    title: str,
+    body: str,
+    url: str,
+    badge: int | None = None,
+    tag: str | None = None,
+) -> None:
+    """`badge` is the number shown on the app icon; None leaves it as it is.
+    A push with the same `tag` replaces the previous one on the phone instead
+    of piling up next to it."""
+    payload: dict = {"title": title, "body": body, "url": url}
+    if badge is not None:
+        payload["badge"] = badge
+    if tag is not None:
+        payload["tag"] = tag
     try:
         webpush(
             subscription_info={
                 "endpoint": subscription["endpoint"],
                 "keys": {"p256dh": subscription["p256dh"], "auth": subscription["auth"]},
             },
-            data=json.dumps({"title": title, "body": body, "url": url}),
+            data=json.dumps(payload),
             vapid_private_key=VAPID_PRIVATE_KEY,
             vapid_claims=dict(VAPID_CLAIMS),
         )
@@ -98,9 +114,11 @@ def send_to_all(
     return recipients
 
 
-def send_to_user(db: SupabaseClient, user_id: str, title: str, body: str, url: str) -> None:
+def send_to_user(
+    db: SupabaseClient, user_id: str, title: str, body: str, url: str, badge: int | None = None
+) -> None:
     subscriptions = db.select(
         "push_subscriptions", {"user_id": f"eq.{user_id}", "select": "id,endpoint,p256dh,auth"}
     )
     for sub in subscriptions:
-        send_to_subscription(db, sub, title, body, url)
+        send_to_subscription(db, sub, title, body, url, badge)

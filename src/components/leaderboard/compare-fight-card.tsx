@@ -1,6 +1,4 @@
-import { Badge } from "@/components/ui/badge";
-import { cn } from "@/lib/utils";
-import { weightClassLabel } from "@/lib/weight-classes";
+import { FightLabel } from "@/components/fights/fight-label";
 import { METHOD_LABELS } from "@/lib/method-labels";
 import { FightMatchup } from "@/components/predictions/fight-matchup";
 import { pointsLabel } from "@/lib/score-breakdown";
@@ -28,7 +26,6 @@ export function CompareFightCard({
   boldA?: boolean;
   boldB?: boolean;
 }) {
-  const voided = fight.status === "cancelled" || fight.status === "no_contest";
 
   function tipLine(nickname: string, prediction: Prediction | null) {
     if (!prediction) return `${nickname}: bez tipu`;
@@ -37,32 +34,11 @@ export function CompareFightCard({
   }
 
   return (
-    <div
-      className={cn(
-        "overflow-hidden rounded-xl border shadow-lg shadow-black/20 dark:shadow-black/60",
-        voided
-          ? "glass-danger"
-          : "glass-surface border"
-      )}
-    >
-      <div className="flex min-h-[2.75rem] items-center justify-between gap-2 border-b border-black/5 px-3 py-2 dark:border-white/10">
-        <div className="flex min-w-0 items-center gap-x-2">
-          {fight.is_main_event && fight.is_title_fight ? (
-            <Badge variant="accent" className="shrink-0">Main event · titul</Badge>
-          ) : fight.is_title_fight ? (
-            <Badge variant="accent" className="shrink-0">Titulový zápas</Badge>
-          ) : fight.is_main_event ? (
-            <Badge variant="default" className="shrink-0">Main event</Badge>
-          ) : null}
-          {voided && <Badge variant="outline" className="shrink-0">Zrušeno / NC</Badge>}
-          {fight.weight_class && (
-            <span className="truncate text-[11px] font-semibold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
-              {weightClassLabel(fight.weight_class)}
-            </span>
-          )}
-        </div>
-        <div className="flex items-center gap-3 text-xs font-bold tabular-nums">
-          <span className="text-yellow-600 dark:text-accent">
+    <div className="cut bg-surface">
+      <div className="flex min-h-12 items-center justify-between gap-3 px-4 py-2">
+        <FightLabel fight={fight} />
+        <div className="flex items-center gap-3 shrink-0 text-sm font-bold tabular-nums">
+          <span className="text-yellow-700 dark:text-accent">
             {nicknameA} {pointsLabel(predictionA?.points, boldA)}
           </span>
           <span className={COMPARE_B_TEXT}>
@@ -87,7 +63,7 @@ export function CompareFightCard({
             ? [
                 {
                   fighterId: predictionA.predicted_winner_id,
-                  label: boldA ? `★ ${nicknameA}` : nicknameA,
+                  label: boldA ? `${nicknameA} ×2` : nicknameA,
                   tone: "accent" as const,
                 },
               ]
@@ -96,7 +72,7 @@ export function CompareFightCard({
             ? [
                 {
                   fighterId: predictionB.predicted_winner_id,
-                  label: boldB ? `★ ${nicknameB}` : nicknameB,
+                  label: boldB ? `${nicknameB} ×2` : nicknameB,
                   tone: "blue" as const,
                 },
               ]
@@ -104,7 +80,7 @@ export function CompareFightCard({
         ]}
       />
 
-      <div className="flex flex-col gap-0.5 border-t border-black/5 px-4 py-2 text-xs text-neutral-600 dark:border-white/10 dark:text-neutral-300">
+      <div className="flex flex-col gap-0.5 border-t border-black/5 px-4 py-3 text-sm text-neutral-600 dark:border-white/10 dark:text-neutral-300">
         <p>{tipLine(nicknameA, predictionA)}</p>
         <p>{tipLine(nicknameB, predictionB)}</p>
       </div>

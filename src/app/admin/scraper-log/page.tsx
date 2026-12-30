@@ -70,15 +70,15 @@ export default async function ScraperLogPage() {
   const stale = ageMinutes != null && ageMinutes > 30;
 
   return (
-    <div className="stagger-in flex flex-col gap-4 px-4 py-8">
-      <h1 className="text-xl font-bold lg:text-3xl">Log scraperu</h1>
+    <div className="flex flex-col gap-4 px-4 py-8">
+      <h1 className="display-type text-5xl leading-tight">Log scraperu</h1>
 
       <div
         className={cn(
-          "flex items-center gap-2 overflow-hidden rounded-xl border px-3 py-2 text-sm shadow-lg shadow-black/20 dark:shadow-black/60",
+          "flex items-center gap-2 overflow-hidden rounded-xl border px-3 py-2 text-sm",
           lastRun == null || stale
-            ? "glass-danger"
-            : "glass-success"
+            ? "mat-danger"
+            : "mat-success"
         )}
       >
         <span
@@ -91,7 +91,7 @@ export default async function ScraperLogPage() {
           {lastRun == null ? "Scraper zatím neběžel" : stale ? "Scraper možná stojí" : "Scraper běží"}
         </span>
         {lastRun && (
-          <span className="ml-auto truncate whitespace-nowrap text-xs text-neutral-500 dark:text-neutral-300">
+          <span className="ml-auto truncate whitespace-nowrap text-xs text-neutral-600 dark:text-neutral-300">
             {lastRun.toLocaleString("cs-CZ", {
               day: "numeric",
               month: "numeric",
@@ -104,7 +104,7 @@ export default async function ScraperLogPage() {
       </div>
 
       {cardIssues.length > 0 && (
-        <div className="rounded-xl glass-danger border p-3 text-sm">
+        <div className="rounded-xl mat-danger border p-3 text-sm">
           <span className="font-semibold text-red-700 dark:text-red-400">
             Pozor: duplicitní pořadí zápasů
           </span>
@@ -124,17 +124,17 @@ export default async function ScraperLogPage() {
             <div
               key={run.id}
               className={cn(
-                "flex flex-col gap-1 rounded-xl border p-3 text-sm shadow-lg shadow-black/20 dark:shadow-black/60",
+                "flex flex-col gap-1 rounded-xl border p-3 text-sm",
                 run.status === "error"
-                  ? "glass-danger"
-                  : "glass-surface border"
+                  ? "mat-danger"
+                  : "mat-surface border"
               )}
             >
               <div className="flex items-center justify-between">
                 <span className="font-semibold">
                   {MODE_LABELS[run.mode] ?? run.mode}
                   {event && (
-                    <span className="ml-2 font-normal text-neutral-500 dark:text-neutral-300">
+                    <span className="ml-2 font-normal text-neutral-600 dark:text-neutral-300">
                       {event.number ? `OKTAGON ${event.number}` : event.name}
                     </span>
                   )}
@@ -148,7 +148,7 @@ export default async function ScraperLogPage() {
                   {STATUS_LABELS[run.status] ?? run.status}
                 </span>
               </div>
-              <span className="text-xs text-neutral-500 dark:text-neutral-300">
+              <span className="text-xs text-neutral-600 dark:text-neutral-300">
                 {new Date(run.started_at).toLocaleString("cs-CZ", {
                   dateStyle: "short",
                   timeStyle: "medium",

@@ -88,3 +88,15 @@ produkci s `--with-push`.**
 
 Co to nezkontroluje: jak vypadají obrazovky. Po generálce projdi ručně
 `/events/<id>`, žebříček a admin detail.
+
+## Zálohy databáze
+
+Repozitář je veřejný, takže artefakty z Actions si může stáhnout kdokoli.
+`db-backup.yml` proto zálohu šifruje veřejným klíčem `backup-public.crt`.
+Soukromý klíč v repozitáři ani v GitHub secrets není, má ho jen správce.
+
+Rozšifrování staženého souboru:
+
+```bash
+openssl cms -decrypt -inform DER -in backup.tar.gz.cms -inkey soukromy-klic.pem -out backup.tar.gz
+```

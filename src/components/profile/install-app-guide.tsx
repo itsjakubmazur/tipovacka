@@ -35,7 +35,7 @@ export function InstallAppGuide() {
       title={guide.title}
       icon={<Smartphone className="size-4" />}
     >
-      <div className="glass-accent-soft flex flex-col gap-2 rounded-xl border p-4">
+      <div className="mat-accent-soft flex flex-col gap-2 rounded-xl border p-4">
         <p className="text-sm text-neutral-700 dark:text-neutral-300">{guide.why}</p>
         <ol className="list-decimal pl-5 text-sm text-neutral-700 dark:text-neutral-300">
           {guide.steps.map((step) => (

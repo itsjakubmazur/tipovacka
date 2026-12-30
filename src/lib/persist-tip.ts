@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/client";
+import { dequeueTip, enqueueTip, isConnectionError } from "@/lib/tip-queue";
 import type { Method } from "@/lib/types";
 
 /** Do not send unspecified columns as null. PostgREST would otherwise try to
@@ -6,18 +7,25 @@ import type { Method } from "@/lib/types";
  * longer GRANTs client writes to that column. */
 const UPSERT_WITHOUT_NULLS = { defaultToNull: false } as const;
 
-/** Single write path for a fight tip. The card and the fast-tip overlay
- * used to duplicate this upsert; keeping it here means neither can start
- * sending `points`. */
-export async function persistTip(input: {
+export type SaveResult = {
+  error: { message: string; code?: string } | null;
+  /** no signal: the tip is safe in the phone and goes out once it is back */
+  queued: boolean;
+};
+
+export type TipInput = {
   userId: string;
   fightId: string;
   winnerId: string;
   method: Method;
   round: number | null;
-}) {
-  const supabase = createClient();
-  return supabase.from("predictions").upsert(
+};
+export type FotnInput = { userId: string; eventId: string; fightId: string };
+
+/** The bare writes, without the offline queue. Only the queue itself should
+ * need these. */
+export async function sendTip(input: TipInput) {
+  return createClient().from("predictions").upsert(
     {
       user_id: input.userId,
       fight_id: input.fightId,
@@ -29,13 +37,8 @@ export async function persistTip(input: {
   );
 }
 
-export async function persistFotnTip(input: {
-  userId: string;
-  eventId: string;
-  fightId: string;
-}) {
-  const supabase = createClient();
-  return supabase.from("bonus_predictions").upsert(
+export async function sendFotnTip(input: FotnInput) {
+  return createClient().from("bonus_predictions").upsert(
     {
       user_id: input.userId,
       event_id: input.eventId,
@@ -43,4 +46,45 @@ export async function persistFotnTip(input: {
     },
     { onConflict: "user_id,event_id", ...UPSERT_WITHOUT_NULLS }
   );
+}
+
+/** The small knock that says it is in. Android only - iOS has no such API. */
+function knock() {
+  if (typeof navigator !== "undefined") navigator.vibrate?.(12);
+}
+
+/** Single write path for a fight tip. The card and the fast-tip overlay
+ * used to duplicate this upsert; keeping it here means neither can start
+ * sending `points`. */
+export async function persistTip(input: TipInput): Promise<SaveResult> {
+  const { error } = await sendTip(input);
+  if (isConnectionError(error)) {
+    const { userId, fightId, winnerId, method, round } = input;
+    const queued = enqueueTip({
+      kind: "tip", key: fightId, userId, winnerId, method, round, queuedAt: new Date().toISOString(),
+    });
+    if (queued) knock();
+    return { error: queued ? null : error, queued };
+  }
+  if (!error) {
+    dequeueTip("tip", input.fightId, input.userId);
+    knock();
+  }
+  return { error, queued: false };
+}
+
+export async function persistFotnTip(input: FotnInput): Promise<SaveResult> {
+  const { error } = await sendFotnTip(input);
+  if (isConnectionError(error)) {
+    const queued = enqueueTip({
+      kind: "fotn", key: input.eventId, userId: input.userId, fightId: input.fightId, queuedAt: new Date().toISOString(),
+    });
+    if (queued) knock();
+    return { error: queued ? null : error, queued };
+  }
+  if (!error) {
+    dequeueTip("fotn", input.eventId, input.userId);
+    knock();
+  }
+  return { error, queued: false };
 }

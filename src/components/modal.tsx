@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 
 export function Modal({
@@ -73,12 +74,17 @@ export function Modal({
     };
   }, [onDismiss]);
 
-  return (
+  // Only ever opened by a tap, so there is nothing to render on the server.
+  if (typeof document === "undefined") return null;
+
+  // Straight into <body>: fight cards clip their corners, which would clip a
+  // sheet opened from inside one and trap it under the floating buttons.
+  return createPortal(
     <div
       // the fixed layer spans the whole screen (viewport-fit=cover), so the
       // top padding has to clear the notch / Dynamic Island itself - a flat
       // pt-10 left the panel tucked under the status bar
-      className="animate-modal-backdrop fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/60 p-4 pt-[max(2.5rem,calc(env(safe-area-inset-top)+0.75rem))] pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur-sm sm:items-center [-webkit-overflow-scrolling:touch]"
+      className="animate-modal-backdrop fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/60 p-4 pt-[max(2.5rem,calc(env(safe-area-inset-top)+0.75rem))] pb-[max(1rem,env(safe-area-inset-bottom))] sm:items-center [-webkit-overflow-scrolling:touch]"
       onClick={onDismiss}
     >
       <div
@@ -86,19 +92,20 @@ export function Modal({
         role="dialog"
         aria-modal="true"
         tabIndex={-1}
-        className="glass-panel animate-modal-panel relative flex max-h-[85vh] w-full max-w-lg flex-col gap-4 overflow-y-auto rounded-xl border p-5 outline-none [-webkit-overflow-scrolling:touch]"
+        className="mat-panel animate-modal-panel relative flex max-h-[85vh] w-full max-w-lg flex-col gap-4 overflow-y-auto rounded-xl border p-5 outline-none [-webkit-overflow-scrolling:touch]"
         onClick={(e) => e.stopPropagation()}
       >
         <button
           type="button"
           onClick={onDismiss}
           aria-label="Zavřít"
-          className="absolute right-4 top-4 rounded-full p-1.5 text-neutral-400 transition-colors hover:bg-neutral-100 dark:hover:bg-neutral-800 hover:text-neutral-700 dark:hover:text-neutral-200"
+          className="absolute right-0 top-0 z-10 flex size-12 items-center justify-center bg-black text-white outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
         >
           <X className="size-5" />
         </button>
         {children}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

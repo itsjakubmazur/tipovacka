@@ -21,7 +21,7 @@ export function ViewModeToggle({ initialMode }: { initialMode: "user" | "admin" 
   }
 
   return (
-    <div className="glass-surface flex flex-col gap-2 rounded-xl border p-4">
+    <div className="mat-surface flex flex-col gap-2 rounded-xl border p-4">
       <p className="text-sm font-semibold">Zobrazení webu</p>
       <p className="text-sm text-neutral-600 dark:text-neutral-400">
         {mode === "admin"

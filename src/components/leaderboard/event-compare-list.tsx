@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
-import { Scale, TrendingUp, TrendingDown, Trophy, Check, RotateCcw, X } from "lucide-react";
+import { TrendingUp, TrendingDown, Trophy, Check, RotateCcw } from "lucide-react";
+import { BeltMark } from "@/components/belt/belt-art";
+import { CompareBar } from "@/components/leaderboard/compare-bar";
 import { RankMedal } from "@/components/leaderboard/rank-medal";
 import { CountUp } from "@/components/count-up";
 import { useFlipList } from "@/lib/use-flip-list";
@@ -12,9 +12,8 @@ import { cn } from "@/lib/utils";
 
 type Snapshot = { order: string[]; points: Record<string, number> };
 
-// past the row entrance (up to ~1150ms with its stagger): the catch-up
-// must not start measuring rows that are still arriving
-const REPLAY_HOLD_MS = 1300;
+// long enough to recognise the board as you left it before it moves
+const REPLAY_HOLD_MS = 900;
 
 type EventCompareRow = {
   user_id: string;
@@ -31,17 +30,18 @@ export function EventCompareList({
   eventId,
   totalFights,
   currentUserId,
+  beltHolderId,
   locked,
 }: {
   rows: EventCompareRow[];
   eventId: string;
   totalFights: number;
   currentUserId: string;
+  beltHolderId?: string | null;
   /** before the deadline nobody's picks are visible, so comparing two people
    * would only lead to an empty page - don't offer it */
   locked: boolean;
 }) {
-  const router = useRouter();
   const [selected, setSelected] = useState<string[]>([]);
 
   // "What happened while I was away." Animating only live reshuffles would
@@ -123,6 +123,7 @@ export function EventCompareList({
   const pointsOf = (row: EventCompareRow) =>
     replay ? replay.points[row.user_id] ?? row.points : row.points;
 
+  const best = Math.max(...rows.map(pointsOf), 0);
   const rowRef = useFlipList(displayRows.map((r) => r.user_id));
 
   function replayAgain() {
@@ -144,18 +145,13 @@ export function EventCompareList({
     return rows.find((r) => r.user_id === userId)?.nickname ?? "Bez přezdívky";
   }
 
-  function compare() {
-    if (selected.length !== 2) return;
-    router.push(`/leaderboard/compare?a=${selected[0]}&b=${selected[1]}&eventId=${eventId}`);
-  }
-
   return (
     <div className="flex flex-col gap-2">
       {since && (
         <button
           type="button"
           onClick={replayAgain}
-          className="flex items-center gap-2 self-start rounded-full glass-accent-soft border px-3 py-1 text-xs font-medium"
+          className="flex items-center gap-2 self-start rounded-full mat-accent-soft border px-3 py-1 text-xs font-medium"
         >
           <RotateCcw className="size-3.5 text-yellow-700 dark:text-accent" />
           <span>
@@ -176,6 +172,7 @@ export function EventCompareList({
           </span>
         </button>
       )}
+      <div className="mat-surface overflow-hidden">
       {displayRows.map((row, i) => {
         const rank = i + 1;
         const delta = row.delta;
@@ -186,39 +183,41 @@ export function EventCompareList({
           <div
             key={row.user_id}
             ref={rowRef(row.user_id)}
-            style={{ animationDelay: `${Math.min(i, 10) * 55}ms` }}
             className={cn(
-              "animate-row-in",
-              // fixed columns: pick · rank · name+meta (flexible) · points.
-              // Everything variable-width lives in the middle column and
-              // truncates, so names never shove the numbers out of line.
-              "flex items-center gap-3 rounded-xl border p-3 shadow-lg shadow-black/20 dark:shadow-black/60",
-              row.user_id === currentUserId
-                ? "glass-accent-soft"
-                : "glass-surface border"
+              // fixed columns: pick, rank, name and meta, points. Everything of
+              // variable width sits in the middle and truncates.
+              "relative flex min-h-16 items-center gap-3 border-b border-line px-3 py-2 last:border-b-0",
+              row.user_id === currentUserId ? "row-me" : "bg-surface"
             )}
           >
+            {row.user_id !== currentUserId && best > 0 && (
+              <span
+                aria-hidden
+                className="absolute inset-y-0 left-0 bg-raised transition-[width] duration-700 ease-out motion-reduce:transition-none"
+                style={{ width: `${(pointsOf(row) / best) * 100}%` }}
+              />
+            )}
             {locked && (
               <button
                 type="button"
                 onClick={() => toggle(row.user_id)}
                 aria-label="Vybrat k porovnání"
                 className={cn(
-                  "flex size-5 shrink-0 items-center justify-center rounded-md border outline-none transition-colors focus-visible:ring-2 focus-visible:ring-accent",
+                  "hit-area relative flex size-6 shrink-0 items-center justify-center rounded-md border outline-none transition-colors focus-visible:ring-2 focus-visible:ring-accent",
                   selected.includes(row.user_id)
-                    ? "glass-accent"
-                    : "glass-field"
+                    ? "mat-accent"
+                    : "mat-field"
                 )}
               >
                 {selected.includes(row.user_id) && <Check className="size-3.5" strokeWidth={3} />}
               </button>
             )}
 
-            <span className="flex w-7 shrink-0 justify-center">
+            <span className="relative flex w-7 shrink-0 justify-center">
               <RankMedal rank={rank} />
             </span>
 
-            <div className="min-w-0 flex-1">
+            <div className="relative min-w-0 flex-1">
               <div className="flex items-center gap-1.5">
                 <Link
                   href={`/leaderboard/u/${row.user_id}?eventId=${eventId}`}
@@ -230,11 +229,12 @@ export function EventCompareList({
                 >
                   {row.nickname ?? "Bez přezdívky"}
                 </Link>
+                {row.user_id === beltHolderId && <BeltMark />}
                 {row.perfect_card && (
-                  <Trophy className="size-4 shrink-0 text-yellow-600 dark:text-accent" />
+                  <Trophy className="size-4 shrink-0 text-yellow-700 dark:text-accent" />
                 )}
               </div>
-              <div className="flex items-center gap-1.5 truncate text-xs text-neutral-500 dark:text-neutral-400">
+              <div className="flex items-center gap-1.5 truncate text-sm text-neutral-600 dark:text-neutral-400">
                 {delta != null && delta !== 0 && (
                   <span
                     className={cn(
@@ -253,45 +253,17 @@ export function EventCompareList({
               </div>
             </div>
 
-            <CountUp value={pointsOf(row)} from={pointsOf(row)} className="shrink-0 text-lg font-bold tabular-nums" />
+            <CountUp value={pointsOf(row)} from={pointsOf(row)} className="display-type relative shrink-0 text-3xl leading-none tabular-nums" />
           </div>
         );
       })}
+      </div>
 
-      {/* Floating, not sticky. It used to be `sticky bottom-4` as the last
-          child of this list - and a sticky element with nothing after it
-          inside its own container has no room to slide, so it only ever
-          appeared where it naturally sat: at the very bottom of a board
-          nobody scrolls to. Now it rides above the bottom nav wherever you
-          are, names the pair, and can be dismissed. */}
-      {selected.length === 2 &&
-        typeof document !== "undefined" &&
-        createPortal(
-          <div className="fixed inset-x-0 bottom-24 z-40 flex justify-center px-4 md:bottom-6">
-            <div className="glass-accent animate-row-in flex max-w-full items-center gap-2 rounded-full border py-1.5 pl-4 pr-1.5">
-              <span className="min-w-0 truncate text-sm font-semibold">
-                {nicknameOf(selected[0])} vs {nicknameOf(selected[1])}
-              </span>
-              <button
-                type="button"
-                onClick={compare}
-                className="flex shrink-0 items-center gap-1.5 rounded-full bg-black/85 px-3 py-1.5 text-sm font-semibold text-white transition-transform duration-150 active:scale-95 motion-reduce:transition-none"
-              >
-                <Scale className="size-4" />
-                Porovnat
-              </button>
-              <button
-                type="button"
-                onClick={() => setSelected([])}
-                aria-label="Zrušit výběr"
-                className="flex shrink-0 items-center justify-center rounded-full p-1.5 text-black/60 transition-colors hover:bg-black/10 hover:text-black"
-              >
-                <X className="size-4" />
-              </button>
-            </div>
-          </div>,
-          document.body
-        )}
+      <CompareBar
+        names={selected.map(nicknameOf)}
+        href={`/leaderboard/compare?a=${selected[0]}&b=${selected[1]}&eventId=${eventId}`}
+        onClear={() => setSelected([])}
+      />
     </div>
   );
 }

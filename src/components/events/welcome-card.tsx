@@ -33,7 +33,7 @@ export function WelcomeCard() {
   }
 
   return (
-    <div className="relative flex flex-col gap-2 overflow-hidden rounded-xl glass-accent-soft border p-4 shadow-lg shadow-black/10">
+    <div className="relative flex flex-col gap-2 overflow-hidden rounded-xl mat-accent-soft border p-4">
       <button
         type="button"
         onClick={dismiss}
@@ -43,7 +43,7 @@ export function WelcomeCard() {
         <X className="size-4" />
       </button>
       <p className="flex items-center gap-2 pr-8 text-sm font-semibold">
-        <Sparkles className="size-4 text-yellow-600 dark:text-accent" />
+        <Sparkles className="size-4 text-yellow-700 dark:text-accent" />
         Vítej v Tipovačce!
       </p>
       <p className="text-sm text-neutral-700 dark:text-neutral-200">
@@ -54,7 +54,7 @@ export function WelcomeCard() {
         <Link
           href="/pravidla"
           onClick={dismiss}
-          className="glass-accent inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold"
+          className="mat-accent inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold"
         >
           <BookOpen className="size-4" />
           Jak se hraje

@@ -30,10 +30,9 @@ Does eight things, in order:
    how many of its fights that specific user still hasn't tipped.
 7. send_lock_notifications - events whose lock_at has just passed get a
    "gala starts, go check everyone's tips" push to everyone subscribed.
-8. send_comment_notifications - kecárna messages posted since the last
-   tick get batched into one "new messages" push per event, skipping the
-   authors of those very messages so nobody gets pinged about their own
-   chat line.
+8. send_comment_notifications - messages in the shared kecárna since the
+   last tick (people's, and topics the app brought up) become one push per
+   person, never about their own lines; a mention or a reply says so.
 9. check_results - events that have started but aren't completed yet get
    a results import attempt; once every fight has a result AND an admin
    has entered Fight of the Night (not published anywhere, announced at
@@ -72,7 +71,7 @@ from import_fight_stats import import_fight_stats
 from import_fighter_history import import_fighter_history
 from import_results import import_results
 from oktagon import fetch_upcoming_tournaments
-from push import log_push, send_to_all, send_to_user
+from push import log_push, send_to_all, send_to_subscription, send_to_user
 from run_logger import log_run
 from supabase_client import SupabaseClient
 
@@ -601,6 +600,7 @@ def send_lock_reminders(db: SupabaseClient, now: datetime) -> None:
                         f"⏰ {label} začíná za hodinu",
                         body,
                         f"/events/{event['id']}",
+                        badge=max(total - have, 0) + int(missing_fotn),
                     )
                 # one row for the whole campaign - the body differs per user,
                 # so log the shape of it rather than one particular tally
@@ -650,78 +650,93 @@ def send_lock_notifications(db: SupabaseClient, now: datetime) -> None:
 
 
 def send_comment_notifications(db: SupabaseClient, now: datetime) -> None:
-    """Kecárna messages are posted straight from the browser (no server
-    action to hook a push into), so this batches whatever landed since
-    the last tick into one push per event instead of one per message -
-    a lively chat during a gala would otherwise fire a push a second."""
+    """Everything new in the shared kecárna since the last tick, as one push per
+    person: a lively evening would otherwise fire a push a second. Nobody hears
+    about their own messages, and a mention or a reply says so in the title.
+
+    Topics the app brought up by itself count too. Its other messages (a new
+    card, results) already have a push of their own."""
     comments = db.select(
         "event_comments",
         {
             "notified_at": "is.null",
-            "is_system": "eq.false",
-            "select": "id,event_id,user_id,body,gif_url,created_at",
+            "or": "(is_system.eq.false,topic_key.not.is.null)",
+            "select": "id,user_id,body,gif_url,reply_to,mentions,created_at",
+            "order": "created_at.asc",
         },
     )
     if not comments:
         return
 
-    by_event: dict[str, list[dict]] = {}
-    for comment in comments:
-        by_event.setdefault(comment["event_id"], []).append(comment)
-
-    events = {
-        e["id"]: e
-        for e in db.select(
-            "events", {"id": f"in.({','.join(by_event.keys())})", "select": "id,number,name,subtitle"}
-        )
-    }
-
-    # only needed for single-message batches, where the push names the
-    # author - a multi-message batch stays a generic "X new messages" so
-    # it doesn't have to pick one name to show.
-    single_author_ids = {group[0]["user_id"] for group in by_event.values() if len(group) == 1}
-    nicknames = {}
-    if single_author_ids:
-        nicknames = {
-            p["id"]: p["nickname"]
-            for p in db.select(
-                "profiles", {"id": f"in.({','.join(single_author_ids)})", "select": "id,nickname"}
-            )
+    reply_ids = {c["reply_to"] for c in comments if c.get("reply_to")}
+    replied_author = {}
+    if reply_ids:
+        replied_author = {
+            c["id"]: c["user_id"]
+            for c in db.select("event_comments", {"id": f"in.({','.join(reply_ids)})", "select": "id,user_id"})
         }
 
-    for event_id, group in by_event.items():
-        event = events.get(event_id)
-        label = event_label(event) if event else "Kecárna"
-        if len(group) == 1:
-            comment = group[0]
-            nickname = nicknames.get(comment["user_id"], "Někdo")
-            body = comment["body"] or ""
-            if not body.strip() and comment.get("gif_url"):
-                preview = f"{nickname} poslal/a GIF 🎬"
-            else:
-                body_preview = body if len(body) <= 100 else f"{body[:99]}…"
-                preview = f"{nickname}: {body_preview}"
-        else:
-            preview = f"{len(group)} nových zpráv, zajdi se podívat."
+    # Ticked off before sending: a push that fails halfway must not ring the
+    # same phones again on every tick.
+    ids = ",".join(c["id"] for c in comments)
+    db.update("event_comments", {"notified_at": now.isoformat()}, {"id": f"in.({ids})"})
 
-        with log_run("cron_comment_notification", event_id):
-            send_to_all(
+    profiles = db.select("profiles", {"select": "id,nickname,notify_comments"})
+    nicknames = {p["id"]: p["nickname"] or "Někdo" for p in profiles}
+    allowed = {p["id"] for p in profiles if p.get("notify_comments", True)}
+    subscriptions = [
+        s
+        for s in db.select("push_subscriptions", {"select": "id,endpoint,p256dh,auth,user_id"})
+        if s["user_id"] in allowed
+    ]
+
+    recipients = set()
+    with log_run("cron_comment_notification", None):
+        for sub in subscriptions:
+            user_id = sub["user_id"]
+            missed = [c for c in comments if c["user_id"] != user_id]
+            if not missed:
+                continue
+            title, body = _comment_push(user_id, missed, nicknames, replied_author)
+            send_to_subscription(db, sub, title, body, "/kecarna", tag="kecarna")
+            recipients.add(user_id)
+        if recipients:
+            log_push(
                 db,
-                f"💬 {label}: nová zpráva v kecárně",
-                preview,
-                f"/events/{event_id}",
-                pref="notify_comments",
-                exclude_user_ids={c["user_id"] for c in group},
                 kind="comments",
-                event_id=event_id,
+                title="Nové zprávy v kecárně",
+                body=f"Počet zpráv: {len(comments)}",
+                recipients=len(recipients),
             )
 
-        comment_ids = ",".join(c["id"] for c in group)
-        db.update(
-            "event_comments",
-            {"notified_at": now.isoformat()},
-            {"id": f"in.({comment_ids})"},
-        )
+
+def _comment_push(
+    user_id: str, missed: list[dict], nicknames: dict[str, str], replied_author: dict[str, str]
+) -> tuple[str, str]:
+    def is_reply(comment: dict) -> bool:
+        return replied_author.get(comment.get("reply_to")) == user_id
+
+    def is_mention(comment: dict) -> bool:
+        return user_id in (comment.get("mentions") or [])
+
+    # what is meant for this person goes first, else the latest message
+    personal = [c for c in missed if is_reply(c) or is_mention(c)]
+    comment = (personal or missed)[-1]
+    author = nicknames.get(comment["user_id"], "Někdo") if comment["user_id"] else None
+    text = (comment.get("body") or "").strip() or "GIF"
+    preview = text if len(text) <= 120 else f"{text[:119]}…"
+
+    if is_reply(comment):
+        title = f"{author} ti odpověděl/a v kecárně"
+    elif is_mention(comment):
+        title = f"{author} tě zmínil/a v kecárně"
+    elif len(missed) > 1:
+        return f"Nové zprávy v kecárně: {len(missed)}", f"{author}: {preview}" if author else preview
+    else:
+        title = f"{author} v kecárně" if author else "Kecárna"
+    if len(missed) > 1:
+        preview += f" (celkem nových zpráv: {len(missed)})"
+    return title, preview
 
 
 def check_results(db: SupabaseClient, now: datetime) -> None:

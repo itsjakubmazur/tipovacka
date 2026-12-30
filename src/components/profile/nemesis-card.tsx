@@ -1,4 +1,5 @@
 import { Swords } from "lucide-react";
+import { getPlayedSeason } from "@/lib/data/leaderboard";
 import { createClient } from "@/lib/supabase/server";
 import { Section } from "@/components/ui/section-heading";
 
@@ -26,7 +27,7 @@ function rankKey(a: Row, b: Row): number {
  * night. Friends groups live for the rivalry, and the data's already there. */
 export async function NemesisCard({ userId }: { userId: string }) {
   const supabase = await createClient();
-  const season = new Date().getFullYear();
+  const season = await getPlayedSeason();
 
   const { data: events } = await supabase
     .from("events")
@@ -83,8 +84,8 @@ export async function NemesisCard({ userId }: { userId: string }) {
 
   return (
     <Section title="Vzájemné bilance sezóny" icon={<Swords className="size-4" />}>
-    <div className="glass-surface flex flex-col gap-2 rounded-xl border p-4">
-      <p className="text-xs text-neutral-500 dark:text-neutral-400">
+    <div className="mat-surface flex flex-col gap-2 rounded-xl border p-4">
+      <p className="text-xs text-neutral-600 dark:text-neutral-400">
         Za každý galavečer bere „výhru“ ten, kdo skončil výš.
       </p>
       <div className="mt-1 flex flex-col gap-1.5">
@@ -101,7 +102,7 @@ export async function NemesisCard({ userId }: { userId: string }) {
                       ? "font-bold text-green-600 dark:text-green-400"
                       : trailing
                         ? "font-bold text-red-600 dark:text-red-400"
-                        : "font-semibold text-neutral-500 dark:text-neutral-300"
+                        : "font-semibold text-neutral-600 dark:text-neutral-300"
                   }
                 >
                   {r.wins}–{r.losses}

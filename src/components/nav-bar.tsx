@@ -27,16 +27,15 @@ export async function NavBar() {
 
   if (!user) {
     return (
-      <header className="glass-floating glass-chrome sticky top-0 z-40 pt-[env(safe-area-inset-top)]">
+      <header className="mat-floating mat-chrome sticky top-0 z-40 pt-[env(safe-area-inset-top)]">
         <div className="mx-auto flex h-14 max-w-3xl items-center justify-between px-4 lg:max-w-5xl xl:max-w-6xl">
-          <Link href="/" className="whitespace-nowrap font-bold tracking-tight text-white">
+          <Link href="/" className="display-type whitespace-nowrap text-xl leading-none text-white">
             OKTAGON <span className="text-accent">GARÁŽ</span>
-            <span className="hidden sm:inline"> Tipovačka</span>
-          </Link>
+                      </Link>
           <div className="flex items-center gap-3">
             <Link
               href="/login"
-              className="glass-accent rounded-md px-3 py-1.5 text-sm font-semibold"
+              className="mat-accent rounded-md px-3 py-1.5 text-sm font-semibold"
             >
               Přihlásit se
             </Link>
@@ -49,19 +48,18 @@ export async function NavBar() {
 
   return (
     <>
-      <header className="glass-floating glass-chrome sticky top-0 z-40 pt-[env(safe-area-inset-top)]">
+      <header className="mat-floating mat-chrome sticky top-0 z-40 pt-[env(safe-area-inset-top)]">
         <div className="mx-auto flex h-14 max-w-3xl items-center justify-between px-4 lg:max-w-5xl xl:max-w-6xl">
-          <Link href="/events" className="whitespace-nowrap font-bold tracking-tight text-white">
+          <Link href="/events" className="display-type whitespace-nowrap text-xl leading-none text-white">
             OKTAGON <span className="text-accent">GARÁŽ</span>
-            <span className="hidden sm:inline"> Tipovačka</span>
-          </Link>
+                      </Link>
           <div className="flex items-center gap-2">
-            <DesktopNav isAdmin={isAdmin} />
+            <DesktopNav isAdmin={isAdmin} userId={user.id} />
             <Link
               href="/fighters"
               aria-label="Najít bojovníka"
               title="Najít bojovníka"
-              className="flex size-8 items-center justify-center rounded-full text-white/80 outline-none transition-colors hover:bg-white/10 hover:text-accent focus-visible:ring-2 focus-visible:ring-accent"
+              className="flex size-10 items-center justify-center text-white/80 outline-none transition-colors hover:bg-white/10 hover:text-accent focus-visible:ring-2 focus-visible:ring-accent"
             >
               <Search className="size-5" />
             </Link>
@@ -75,7 +73,7 @@ export async function NavBar() {
         </div>
       </header>
 
-      <MobileNav isAdmin={isAdmin} />
+      <MobileNav isAdmin={isAdmin} userId={user.id} />
       <StandalonePing userId={user.id} />
     </>
   );

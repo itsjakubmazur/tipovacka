@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getEventShared } from "@/lib/data/event-detail";
 import { getCardExtras } from "@/lib/data/card-extras";
 import { VIEW_MODE_COOKIE } from "@/lib/view-mode";
+import { PosterTransition } from "@/components/events/poster-transition";
 import { SegmentJump } from "@/components/predictions/segment-jump";
 import { PersonalizedEventData } from "@/components/events/personalized-event-data";
 import { EventDetailSkeleton } from "@/components/events/event-detail-skeleton";
@@ -24,12 +25,12 @@ export default async function EventDetailPage({
   const supabase = await createClient();
   const perf = perfStart();
 
-  // The shared shell (event row, fight card, comments, standings) comes
+  // The shared shell (event row, fight card, standings) comes
   // from a cached fetch keyed on the event id - instant on repeat nav,
   // busted server-side by /api/internal/revalidate whenever a write
   // touches this event. Auth can't be cached (it's cookie-bound and
   // security-relevant), so it still runs live, in parallel.
-  const [{ event, fights, comments, finalStandings, allPredictions }, { data: userData }, cookieStore] =
+  const [{ event, fights, finalStandings, allPredictions }, { data: userData }, cookieStore] =
     await Promise.all([getEventShared(id), supabase.auth.getUser(), cookies()]);
   const perfShared = perfStart();
 
@@ -118,7 +119,7 @@ export default async function EventDetailPage({
       .map((part: string) => part.trim().replace(/^Hlavní město\s+/i, ""))
       .filter(Boolean)
       .reverse(),
-  ].join(" | ");
+  ].join(", ");
 
   perfLogParts(`event/${id}`, {
     w1_shared: perfShared - perf,
@@ -126,7 +127,7 @@ export default async function EventDetailPage({
   });
 
   return (
-    <div className="stagger-in flex flex-col gap-4 px-4 py-8">
+    <div className="flex flex-col gap-4 px-4 py-8">
       {/* One watcher for all three tables, so a burst of changes costs one
           refresh. While the gala is running it also polls: results arrive in
           exactly the minutes when a phone is most likely to have been asleep,
@@ -144,7 +145,8 @@ export default async function EventDetailPage({
           where the type had to go, and the scrim needed to carry white text
           drowned all of it. */}
       {event.image_url && (
-        <div className="relative -mx-4 -mt-8 aspect-[16/9] overflow-hidden sm:mx-0 sm:mt-0 sm:rounded-xl lg:aspect-[21/8]">
+        <PosterTransition eventId={id}>
+        <div className="relative -mx-4 -mt-8 aspect-[16/9] overflow-hidden sm:mx-0 sm:mt-0 lg:aspect-[21/8]">
           <Image
             src={event.image_url}
             alt={event.number ? `OKTAGON ${event.number}` : event.name}
@@ -152,8 +154,8 @@ export default async function EventDetailPage({
             className="object-cover"
             priority
           />
-          <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-b from-transparent to-background" />
         </div>
+        </PosterTransition>
       )}
 
       {/* The poster prints the same date and venue into the artwork, so this
@@ -161,10 +163,10 @@ export default async function EventDetailPage({
           than 8pt type inside a photo, and it's the only version that's there
           for a gala without a poster, in a screen reader, or when the image
           hasn't loaded. */}
-      <PageHeading eyebrow={posterLine}>
+      <PageHeading facts={posterLine}>
         {event.number ? `OKTAGON ${event.number}` : event.name}
         {event.subtitle && (
-          <span className="ml-2 text-sm font-semibold text-yellow-600 lg:text-base dark:text-accent">
+          <span className="ml-2 font-sans text-base font-semibold normal-case text-yellow-700 dark:text-accent">
             {event.subtitle}
           </span>
         )}
@@ -187,7 +189,6 @@ export default async function EventDetailPage({
           userId={user.id}
           event={event}
           fights={fights}
-          comments={comments}
           finalStandings={finalStandings}
           allPredictions={allPredictions}
           cardExtras={cardExtras}

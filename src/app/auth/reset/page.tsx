@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 export default function ResetPasswordPage() {
   return (
     <div className="flex flex-col items-center gap-6 px-4 py-12">
-      <h1 className="text-xl font-bold">Nastavit nové heslo</h1>
+      <h1 className="display-type text-5xl leading-tight">Nastavit nové heslo</h1>
       <ResetPasswordForm />
     </div>
   );

@@ -43,7 +43,7 @@ export function ChangePasswordForm() {
   }
 
   return (
-    <div className="glass-surface flex flex-col gap-3 rounded-xl border p-4">
+    <div className="mat-surface flex flex-col gap-3 rounded-xl border p-4">
       {/* Not wrapped in <Section>: this toggle already carries the section's
           heading weight (matches SectionHeading's text-lg font-semibold), so
           the row reads as a section title in the same scan rhythm as the
@@ -57,7 +57,7 @@ export function ChangePasswordForm() {
       >
         Změnit heslo
         <ChevronDown
-          className={`size-4 text-neutral-400 transition-transform duration-500 ease-out motion-reduce:transition-none ${open ? "rotate-180" : ""}`}
+          className={`size-4 text-neutral-500 dark:text-neutral-400 transition-transform duration-500 ease-out motion-reduce:transition-none ${open ? "rotate-180" : ""}`}
         />
       </button>
 

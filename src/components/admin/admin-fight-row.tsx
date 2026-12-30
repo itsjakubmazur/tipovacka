@@ -172,7 +172,7 @@ export function AdminFightRow({
   }
 
   return (
-    <div className="glass-surface flex flex-col gap-3 rounded-xl border p-4">
+    <div className="mat-surface flex flex-col gap-3 rounded-xl border p-4">
       <div className="flex items-center justify-between">
         <p className="font-semibold">
           {fight.fighter_a.name} vs {fight.fighter_b.name}
@@ -194,14 +194,14 @@ export function AdminFightRow({
           set days before anyone knows how the fight ended, and saving a
           result locks the scraper out of the fight. */}
       <div className="flex flex-wrap items-center gap-2">
-        <label className="text-xs font-medium uppercase text-neutral-500 dark:text-neutral-300">
+        <label className="text-xs font-medium text-neutral-600 dark:text-neutral-300">
           Zápas na
         </label>
         <select
           value={rounds}
           onChange={(e) => changeRounds(Number(e.target.value))}
           disabled={savingRounds}
-          className="h-9 glass-field rounded-md border px-2 text-sm"
+          className="h-9 mat-field rounded-md border px-2 text-sm"
         >
           {ROUNDS_OPTIONS.map((opt) => (
             <option key={opt.value} value={opt.value}>
@@ -210,17 +210,17 @@ export function AdminFightRow({
           ))}
         </select>
         {savingRounds && (
-          <span className="text-xs text-neutral-500 dark:text-neutral-400">Ukládám…</span>
+          <span className="text-xs text-neutral-600 dark:text-neutral-400">Ukládám…</span>
         )}
       </div>
 
       <form onSubmit={saveResult} className="flex flex-wrap items-end gap-3">
         <div className="flex flex-col gap-1.5">
-          <label className="text-xs font-medium uppercase text-neutral-500 dark:text-neutral-300">Stav</label>
+          <label className="text-xs font-medium text-neutral-600 dark:text-neutral-300">Stav</label>
           <select
             value={status}
             onChange={(e) => setStatus(e.target.value)}
-            className="h-9 glass-field rounded-md border px-2 text-sm"
+            className="h-9 mat-field rounded-md border px-2 text-sm"
           >
             {STATUS_OPTIONS.map((opt) => (
               <option key={opt.value} value={opt.value}>
@@ -233,11 +233,11 @@ export function AdminFightRow({
         {status === "completed" && (
           <>
             <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-medium uppercase text-neutral-500 dark:text-neutral-300">Vítěz</label>
+              <label className="text-xs font-medium text-neutral-600 dark:text-neutral-300">Vítěz</label>
               <select
                 value={winnerId}
                 onChange={(e) => setWinnerId(e.target.value)}
-                className="h-9 glass-field rounded-md border px-2 text-sm"
+                className="h-9 mat-field rounded-md border px-2 text-sm"
               >
                 <option value="">—</option>
                 <option value={fight.fighter_a.id}>{fight.fighter_a.name}</option>
@@ -245,11 +245,11 @@ export function AdminFightRow({
               </select>
             </div>
             <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-medium uppercase text-neutral-500 dark:text-neutral-300">Způsob</label>
+              <label className="text-xs font-medium text-neutral-600 dark:text-neutral-300">Způsob</label>
               <select
                 value={method}
                 onChange={(e) => setMethod(e.target.value as Method)}
-                className="h-9 glass-field rounded-md border px-2 text-sm"
+                className="h-9 mat-field rounded-md border px-2 text-sm"
               >
                 <option value="">—</option>
                 {METHOD_OPTIONS.map((opt) => (
@@ -261,11 +261,11 @@ export function AdminFightRow({
             </div>
             {method !== "DECISION" && (
               <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-medium uppercase text-neutral-500 dark:text-neutral-300">Kolo</label>
+                <label className="text-xs font-medium text-neutral-600 dark:text-neutral-300">Kolo</label>
                 <select
                   value={round}
                   onChange={(e) => setRound(e.target.value)}
-                  className="h-9 glass-field rounded-md border px-2 text-sm"
+                  className="h-9 mat-field rounded-md border px-2 text-sm"
                 >
                   <option value="">—</option>
                   {Array.from({ length: rounds }, (_, i) => i + 1).map((r) => (
@@ -284,7 +284,7 @@ export function AdminFightRow({
         </Button>
       </form>
       {locked && (
-        <p className="text-xs text-neutral-500 dark:text-neutral-400">
+        <p className="text-xs text-neutral-600 dark:text-neutral-400">
           Výsledek zadaný ručně — scraper ho už nepřepíše, ani kdyby ho OKTAGON později změnil.
         </p>
       )}

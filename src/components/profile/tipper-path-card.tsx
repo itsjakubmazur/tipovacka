@@ -1,4 +1,5 @@
 import { Trophy } from "lucide-react";
+import { getPlayedSeason } from "@/lib/data/leaderboard";
 import { createClient } from "@/lib/supabase/server";
 import { Section } from "@/components/ui/section-heading";
 import { TIERS, tipperPath } from "@/lib/tipper-path";
@@ -10,7 +11,7 @@ import { cn } from "@/lib/utils";
  * season but nothing ever said what they were adding up to. */
 export async function TipperPathCard({ userId }: { userId: string }) {
   const supabase = await createClient();
-  const season = new Date().getFullYear();
+  const season = await getPlayedSeason();
 
   const { data: row } = await supabase
     .from("season_leaderboard")
@@ -24,7 +25,7 @@ export async function TipperPathCard({ userId }: { userId: string }) {
 
   return (
     <Section title="Cesta tipéra" icon={<Trophy className="size-4" />}>
-      <div className="glass-surface flex flex-col gap-3 rounded-xl border p-4">
+      <div className="mat-surface flex flex-col gap-3 rounded-xl border p-4">
         <p className="text-sm">
           Jsi <strong className="text-yellow-700 dark:text-accent">{tier.name}</strong>
           {next ? (
@@ -69,10 +70,10 @@ export async function TipperPathCard({ userId }: { userId: string }) {
               <span
                 key={t.name}
                 className={cn(
-                  "flex-1 text-center text-[10px] font-medium uppercase tracking-wide",
+                  "flex-1 text-center text-xs font-medium",
                   i === tierIndex
                     ? "text-yellow-700 dark:text-accent"
-                    : "text-neutral-400 dark:text-neutral-500"
+                    : "text-neutral-600 dark:text-neutral-400"
                 )}
               >
                 {t.name}
@@ -81,7 +82,7 @@ export async function TipperPathCard({ userId }: { userId: string }) {
           </div>
         </div>
 
-        <p className="text-xs text-neutral-500 dark:text-neutral-400">
+        <p className="text-xs text-neutral-600 dark:text-neutral-400">
           Sezóna {season} · zatím {points} b. Tituly se počítají z bodů za celou sezónu, takže každý
           galavečer tě posune blíž.
         </p>

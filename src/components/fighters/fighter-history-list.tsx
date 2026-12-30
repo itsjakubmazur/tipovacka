@@ -10,15 +10,15 @@ import { describeHistoryResult } from "@/lib/fighter-history";
 import { cn } from "@/lib/utils";
 import type { FighterHistoryEntry } from "@/lib/types";
 
-// A draw or a no contest is neither good nor bad, and .glass-pill on a chip
+// A draw or a no contest is neither good nor bad, and .mat-pill on a chip
 // this small reads as a rendering slip in light mode - same reason the form
 // row carries its own neutral style.
 const NEUTRAL =
   "border-black/10 bg-black/[0.06] text-neutral-600 dark:border-white/15 dark:bg-white/10 dark:text-neutral-300";
 
 const OUTCOME_CHIPS: Record<string, string> = {
-  win: "glass-green",
-  loss: "glass-danger",
+  win: "mat-green",
+  loss: "mat-danger",
   draw: NEUTRAL,
   no_contest: NEUTRAL,
 };
@@ -33,20 +33,20 @@ const OUTCOME_WORDS: Record<string, string> = {
 function Row({ entry }: { entry: FighterHistoryEntry }) {
   return (
     <>
-      <div className="relative size-9 shrink-0 overflow-hidden rounded-full bg-black/5 dark:bg-white/5">
+      <div className="relative h-14 w-12 shrink-0 overflow-hidden bg-black/5 dark:bg-white/5">
         {entry.opponent_photo_url && (
           <Image
             src={entry.opponent_photo_url}
             alt=""
             fill
-            sizes="36px"
+            sizes="96px"
             className="object-cover object-top"
           />
         )}
       </div>
       <div className="min-w-0 flex-1 text-left">
         <p className="truncate text-sm font-semibold">{entry.opponent_name}</p>
-        <p className="truncate text-[11px] text-neutral-500 dark:text-neutral-400">
+        <p className="truncate text-xs text-neutral-600 dark:text-neutral-400">
           {entry.event_label} · {new Date(entry.event_date).getFullYear()}
           {entry.title_fight && " · o titul"}
         </p>
@@ -54,7 +54,7 @@ function Row({ entry }: { entry: FighterHistoryEntry }) {
       <div className="flex shrink-0 flex-col items-end gap-0.5">
         <span
           className={cn(
-            "rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide",
+            "rounded-full border px-2 py-0.5 text-sm font-semibold",
             OUTCOME_CHIPS[entry.outcome] ?? NEUTRAL
           )}
         >
@@ -63,7 +63,7 @@ function Row({ entry }: { entry: FighterHistoryEntry }) {
         {/* For a draw or a no contest the chip above already is the whole
             story - repeating the word under it read like a rendering slip. */}
         {(entry.outcome === "win" || entry.outcome === "loss") && (
-          <span className="text-[11px] text-neutral-500 dark:text-neutral-400">
+          <span className="text-xs text-neutral-600 dark:text-neutral-400">
             {describeHistoryResult(entry)}
           </span>
         )}
@@ -107,7 +107,7 @@ export function FighterHistoryList({
   return (
     <ul
       className={cn(
-        "glass-surface divide-y divide-black/5 rounded-xl border dark:divide-white/5",
+        "mat-surface divide-y divide-black/5 rounded-xl border dark:divide-white/5",
         className
       )}
     >
@@ -131,7 +131,7 @@ export function FighterHistoryList({
                 <ChevronDown
                   aria-hidden
                   className={cn(
-                    "size-4 shrink-0 text-neutral-400 transition-transform duration-300 motion-reduce:transition-none",
+                    "size-4 shrink-0 text-neutral-500 dark:text-neutral-400 transition-transform duration-300 motion-reduce:transition-none",
                     isOpen && "rotate-180"
                   )}
                 />

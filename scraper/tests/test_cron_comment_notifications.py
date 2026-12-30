@@ -1,11 +1,13 @@
-"""send_comment_notifications batches unread kecárna messages into one
-push per event per tick, skips the messages' own authors, and never
-touches system rows (those get their own push from import_results.py)."""
+"""send_comment_notifications tells everyone about new messages in the shared
+kecárna: one push per person per tick, never about their own lines, and a
+mention or a reply is named as such."""
 
 from contextlib import contextmanager
 from datetime import datetime, timezone
 
 import cron
+
+NOW = datetime(2027, 1, 10, 10, 5, tzinfo=timezone.utc)
 
 
 @contextmanager
@@ -14,79 +16,89 @@ def _fake_log_run(mode, event_id=None):
 
 
 class FakeDB:
-    def __init__(self, event_comments, events, push_subscriptions, profiles):
-        self._tables = {
-            "event_comments": event_comments,
-            "events": events,
-            "push_subscriptions": push_subscriptions,
-            "profiles": profiles,
-        }
+    def __init__(self, new, older=(), muted=()):
+        self.new = new
+        self.older = list(older)
+        self.muted = muted
         self.updates = []
 
     def select(self, table, params):
-        rows = self._tables[table]
-        if table == "profiles" and "notify_comments" in params:
-            return [r for r in rows if r.get("notify_comments", True)]
-        return rows
+        if table == "event_comments":
+            return self.new if "notified_at" in params else self.older + self.new
+        if table == "profiles":
+            return [
+                {"id": u, "nickname": u.capitalize(), "notify_comments": u not in self.muted}
+                for u in ("alice", "bob", "cyril")
+            ]
+        assert table == "push_subscriptions"
+        return [{"id": f"sub-{u}", "user_id": u} for u in ("alice", "bob", "cyril")]
 
     def update(self, table, values, filters):
         self.updates.append((table, values, filters))
 
 
-def _base_db(comments, extra_subs=None):
-    events = [{"id": "evt-1", "number": 91, "name": "OKTAGON 91"}]
-    subs = [
-        {"id": "sub-1", "endpoint": "https://push/1", "p256dh": "a", "auth": "b", "user_id": "alice"},
-        {"id": "sub-2", "endpoint": "https://push/2", "p256dh": "a", "auth": "b", "user_id": "bob"},
-    ] + (extra_subs or [])
-    profiles = [{"id": "alice", "nickname": "Alice"}, {"id": "bob", "nickname": "Bob"}]
-    return FakeDB(comments, events, subs, profiles)
+def _message(id, author, body="", **extra):
+    return {"id": id, "user_id": author, "body": body, "gif_url": None, "reply_to": None, "mentions": [], **extra}
 
 
-def test_single_message_names_its_author(monkeypatch):
-    comments = [
-        {"id": "c1", "event_id": "evt-1", "user_id": "alice", "body": "gg", "created_at": "2026-07-10T10:00:00Z"}
-    ]
-    db = _base_db(comments)
+def _run(monkeypatch, db):
+    sent, logged = {}, []
     monkeypatch.setattr(cron, "log_run", _fake_log_run)
-    calls = []
-    monkeypatch.setattr(cron, "send_to_all", lambda *a, **kw: calls.append((a, kw)))
+    monkeypatch.setattr(cron, "log_push", lambda _db, **kw: logged.append(kw))
 
-    cron.send_comment_notifications(db, datetime(2026, 7, 10, 10, 5, tzinfo=timezone.utc))
+    def fake_send(_db, sub, title, body, url, badge=None, tag=None):
+        assert url == "/kecarna" and tag == "kecarna"
+        assert sub["user_id"] not in sent, "one push per person"
+        sent[sub["user_id"]] = (title, body)
 
-    assert len(calls) == 1
-    args, kwargs = calls[0]
-    assert args[2] == "Alice: gg"
-    assert kwargs["exclude_user_ids"] == {"alice"}
-    notified = [u for u in db.updates if u[0] == "event_comments"]
-    assert len(notified) == 1
-    assert notified[0][2] == {"id": "in.(c1)"}
+    monkeypatch.setattr(cron, "send_to_subscription", fake_send)
+    cron.send_comment_notifications(db, NOW)
+    return sent, logged
 
 
-def test_multiple_messages_in_one_tick_become_a_single_push(monkeypatch):
-    comments = [
-        {"id": "c1", "event_id": "evt-1", "user_id": "alice", "body": "one", "created_at": "t1"},
-        {"id": "c2", "event_id": "evt-1", "user_id": "bob", "body": "two", "created_at": "t2"},
-    ]
-    db = _base_db(comments)
-    monkeypatch.setattr(cron, "log_run", _fake_log_run)
-    calls = []
-    monkeypatch.setattr(cron, "send_to_all", lambda *a, **kw: calls.append((a, kw)))
-
-    cron.send_comment_notifications(db, datetime(2026, 7, 10, 10, 5, tzinfo=timezone.utc))
-
-    assert len(calls) == 1
-    args, kwargs = calls[0]
-    assert kwargs["pref"] == "notify_comments"
-    assert kwargs["exclude_user_ids"] == {"alice", "bob"}
+def test_every_message_reaches_everyone_but_its_author(monkeypatch):
+    db = FakeDB([_message("c1", "alice", "gg")])
+    sent, logged = _run(monkeypatch, db)
+    assert sent == {"bob": ("Alice v kecárně", "gg"), "cyril": ("Alice v kecárně", "gg")}
+    assert logged[0]["recipients"] == 2
+    assert db.updates[0][2] == {"id": "in.(c1)"}
 
 
-def test_no_unread_comments_is_a_noop(monkeypatch):
-    db = _base_db([])
-    called = []
-    monkeypatch.setattr(cron, "send_to_all", lambda *a, **kw: called.append(1))
+def test_several_messages_become_one_push(monkeypatch):
+    sent, _ = _run(monkeypatch, FakeDB([_message("c1", "alice", "one"), _message("c2", "bob", "two")]))
+    assert sent["cyril"] == ("Nové zprávy v kecárně: 2", "Bob: two")
+    # the authors only hear about each other
+    assert sent["alice"] == ("Bob v kecárně", "two")
+    assert sent["bob"] == ("Alice v kecárně", "one")
 
-    cron.send_comment_notifications(db, datetime(2026, 7, 10, 10, 5, tzinfo=timezone.utc))
 
-    assert called == []
-    assert db.updates == []
+def test_mention_and_reply_are_named_and_not_buried(monkeypatch):
+    db = FakeDB(
+        [
+            _message("c1", "alice", "@Bob co ty na to", mentions=["bob"]),
+            _message("c2", "alice", "", gif_url="https://media.giphy.com/x.gif", reply_to="old"),
+            _message("c3", "alice", "a nic"),
+        ],
+        older=[_message("old", "cyril", "tipuju Narkuna")],
+    )
+    sent, _ = _run(monkeypatch, db)
+    assert sent["bob"] == ("Alice tě zmínil/a v kecárně", "@Bob co ty na to (celkem nových zpráv: 3)")
+    assert sent["cyril"][0] == "Alice ti odpověděl/a v kecárně"
+    assert sent["cyril"][1].startswith("GIF")
+
+
+def test_topic_from_the_app_goes_to_everyone(monkeypatch):
+    sent, _ = _run(monkeypatch, FakeDB([_message("c1", None, "Souboje jsou vylosované.")]))
+    assert set(sent) == {"alice", "bob", "cyril"}
+    assert sent["alice"] == ("Kecárna", "Souboje jsou vylosované.")
+
+
+def test_switched_off_in_profile_means_silence(monkeypatch):
+    sent, _ = _run(monkeypatch, FakeDB([_message("c1", "alice", "gg", mentions=["bob"])], muted={"bob"}))
+    assert set(sent) == {"cyril"}
+
+
+def test_nothing_new_is_a_noop(monkeypatch):
+    db = FakeDB([])
+    sent, logged = _run(monkeypatch, db)
+    assert (sent, logged, db.updates) == ({}, [], [])

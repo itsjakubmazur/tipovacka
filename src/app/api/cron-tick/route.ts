@@ -1,5 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import type { NextRequest } from "next/server";
+import { postChatTopics } from "@/lib/data/chat-topics";
 
 const REPO = "itsjakubmazur/tipovacka";
 const WORKFLOW = "scraper-cron.yml";
@@ -100,13 +101,14 @@ async function findPendingWork(): Promise<string | null> {
     if (data?.length) return "results pending";
   }
 
-  // 5. Unnotified comment
+  // 5. Unnotified message in the kecárna
   {
     const { data } = await db
       .from("event_comments")
       .select("id")
       .is("notified_at", null)
-      .eq("is_system", false)
+      // the other system messages have a push of their own
+      .or("is_system.eq.false,topic_key.not.is.null")
       .limit(1);
     if (data?.length) return "comment notification pending";
   }
@@ -149,6 +151,14 @@ export async function GET(request: NextRequest) {
   const token = process.env.GITHUB_DISPATCH_TOKEN;
   if (!token) {
     return Response.json({ error: "GITHUB_DISPATCH_TOKEN not configured" }, { status: 500 });
+  }
+
+  // Conversation starters are a bonus: whatever happens here must not stop
+  // results from being fetched.
+  try {
+    await postChatTopics(serviceClient());
+  } catch (err) {
+    console.error("chat topics failed", err);
   }
 
   let reason: string | null;

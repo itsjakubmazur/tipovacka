@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
-import { ChevronDown, ChevronRight, Swords, Trophy } from "lucide-react";
+import { useEffect, useState } from "react";
+import { ChevronDown, Trophy } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Reveal } from "@/components/ui/reveal";
 import { persistFotnTip } from "@/lib/persist-tip";
+import { queuedTip, TIP_QUEUE_EVENT } from "@/lib/tip-queue";
 
 type FightOption = { id: string; fighterAName: string; fighterBName: string };
 
@@ -33,19 +34,32 @@ export function FotnPicker({
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [waiting, setWaiting] = useState(false);
+
+  useEffect(() => {
+    function restore() {
+      const tip = queuedTip("fotn", eventId, userId);
+      setWaiting(tip !== null);
+      if (tip?.kind === "fotn") setPickedId(tip.fightId);
+    }
+    restore();
+    window.addEventListener(TIP_QUEUE_EVENT, restore);
+    return () => window.removeEventListener(TIP_QUEUE_EVENT, restore);
+  }, [eventId, userId]);
 
   async function pick(fightId: string) {
     if (locked || !fightId) return;
     setPickedId(fightId);
     setSaving(true);
     setError(null);
-    const { error } = await persistFotnTip({ userId, eventId, fightId });
+    const { error, queued } = await persistFotnTip({ userId, eventId, fightId });
     setSaving(false);
     if (error) {
       setError("Uložení se nepodařilo.");
       return;
     }
-    setSaved(true);
+    setWaiting(queued);
+    setSaved(!queued);
     setTimeout(() => setSaved(false), 1500);
     // the tip bar up top counts this as part of "natipováno", so tell it
     window.dispatchEvent(new CustomEvent("fotn-state-changed", { detail: { picked: true } }));
@@ -58,37 +72,36 @@ export function FotnPicker({
   return (
     <div
       className={cn(
-        "rounded-xl border p-4",
+        "rounded-xl border px-4",
         // an outstanding action looks like one - same accent treatment the
         // startovné card uses when it needs something from you
         !locked && !pickedId
-          ? "glass-accent-soft"
-          : "glass-surface border"
+          ? "mat-accent-soft"
+          : "mat-surface border"
       )}
     >
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="flex w-full items-center justify-between gap-2 text-sm font-semibold"
+        className="flex min-h-14 w-full items-center justify-between gap-3 text-left text-sm font-semibold"
       >
-        <span className="flex items-center gap-2">
-          {open ? <ChevronDown className="size-4" /> : <ChevronRight className="size-4" />}
-          <Swords className="size-4 text-yellow-600 dark:text-accent" />
-          Bonus tip: Fight of the Night
+        <span className="flex shrink-0 items-center gap-2">
+          Zápas večera
           {!locked && !pickedId && (
-            <span className="glass-accent rounded-full px-1.5 py-0.5 text-[10px] font-bold">
+            <span className="mat-accent rounded-full px-1.5 py-0.5 text-xs font-bold">
               +2 b.
             </span>
           )}
         </span>
         {!open && pickedFight && (
-          <span className="truncate text-xs font-normal text-neutral-500 dark:text-neutral-300">
+          <span className="min-w-0 flex-1 truncate text-right font-normal text-neutral-600 dark:text-neutral-300">
             {pickedFight.fighterAName} vs {pickedFight.fighterBName}
           </span>
         )}
+        <ChevronDown className={cn("size-4 shrink-0 transition-transform duration-300 motion-reduce:transition-none", open && "rotate-180")} />
       </button>
       <Reveal open={open}>
-        <div className="mt-3 flex flex-col gap-2">
+        <div className="flex flex-col gap-2 pb-4">
           <div className="flex flex-col gap-1.5">
             {fights.map((fight) => (
               <button
@@ -97,10 +110,10 @@ export function FotnPicker({
                 disabled={locked}
                 onClick={() => pick(fight.id)}
                 className={cn(
-                  "rounded-xl border px-3 py-2 text-left text-sm transition-colors disabled:cursor-not-allowed",
+                  "min-h-11 rounded-xl border px-3 py-2 text-left text-sm transition-colors disabled:cursor-not-allowed",
                   pickedId === fight.id
-                    ? "glass-accent-soft border font-semibold"
-                    : "glass-surface border hover:border-neutral-300 dark:hover:border-neutral-500"
+                    ? "mat-accent font-semibold"
+                    : "bg-surface border-line hover:bg-raised"
                 )}
               >
                 {fight.fighterAName} vs {fight.fighterBName}
@@ -108,24 +121,26 @@ export function FotnPicker({
             ))}
           </div>
           {locked && actualFight && (
-            <p className="flex items-center gap-1.5 text-xs font-medium">
-              <Trophy className="size-3.5 shrink-0 text-yellow-600 dark:text-accent" />
-              Skutečný Fight of the Night:{" "}
-              <span className="text-yellow-600 dark:text-accent">
+            <p className="flex items-center gap-1.5 text-sm font-medium">
+              <Trophy className="size-3.5 shrink-0 text-yellow-700 dark:text-accent" />
+              Vyhlášený zápas večera:{" "}
+              <span className="text-yellow-700 dark:text-accent">
                 {actualFight.fighterAName} vs {actualFight.fighterBName}
               </span>
             </p>
           )}
-          <div className="h-4 text-xs text-neutral-500 dark:text-neutral-300">
+          <div className="min-h-5 text-sm text-neutral-600 dark:text-neutral-300">
             {locked && initialPoints != null
               ? initialPoints > 0
                 ? `Trefeno! +${initialPoints} b.`
                 : "Netrefeno."
               : saving
                 ? "Ukládám…"
-                : saved
-                  ? "Uloženo."
-                  : null}
+                : waiting
+                  ? "Bez signálu, tip čeká v telefonu."
+                  : saved
+                    ? "Uloženo."
+                    : null}
             {error && <span className="text-red-600">{error}</span>}
           </div>
         </div>

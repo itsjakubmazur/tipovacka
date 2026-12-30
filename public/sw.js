@@ -69,8 +69,20 @@ self.addEventListener("push", (event) => {
     badge: "/icon",
     data: { url: data.url || "/" },
   };
+  // same tag = the new one takes the old one's place, still with a sound
+  if (data.tag) {
+    options.tag = data.tag;
+    options.renotify = true;
+  }
 
-  event.waitUntil(self.registration.showNotification(title, options));
+  const work = [self.registration.showNotification(title, options)];
+  // the tipping reminder carries how many tips are missing; everything else
+  // leaves the number on the icon alone
+  if (typeof data.badge === "number" && self.navigator.setAppBadge) {
+    const set = data.badge > 0 ? self.navigator.setAppBadge(data.badge) : self.navigator.clearAppBadge();
+    work.push(set.catch(() => {}));
+  }
+  event.waitUntil(Promise.all(work));
 });
 
 self.addEventListener("notificationclick", (event) => {

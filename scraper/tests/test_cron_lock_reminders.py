@@ -63,7 +63,7 @@ def test_fully_tipped_user_is_not_told_to_keep_tipping(monkeypatch):
     monkeypatch.setattr(cron, "log_run", _fake_log_run)
     sent = {}
     monkeypatch.setattr(
-        cron, "send_to_user", lambda db, user_id, title, body, url: sent.setdefault(user_id, body)
+        cron, "send_to_user", lambda db, user_id, title, body, url, badge=None: sent.setdefault(user_id, body)
     )
 
     cron.send_lock_reminders(db, now)
@@ -97,7 +97,7 @@ def test_missing_fotn_pick_is_called_out(monkeypatch):
     monkeypatch.setattr(cron, "log_run", _fake_log_run)
     sent = {}
     monkeypatch.setattr(
-        cron, "send_to_user", lambda db, user_id, title, body, url: sent.setdefault(user_id, body)
+        cron, "send_to_user", lambda db, user_id, title, body, url, badge=None: sent.setdefault(user_id, body)
     )
 
     cron.send_lock_reminders(db, now)

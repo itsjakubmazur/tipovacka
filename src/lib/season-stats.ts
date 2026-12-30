@@ -188,7 +188,9 @@ export async function loadSeasonStats(
       .from("event_comments")
       .select("id, body, gif_url, event_comment_reactions(emoji)")
       .eq("user_id", userId)
-      .in("event_id", eventFilter),
+      // by date, not by gala: most of the kecárna happens between them
+      .gte("created_at", `${season}-01-01T00:00:00Z`)
+      .lt("created_at", `${season + 1}-01-01T00:00:00Z`),
   ]);
 
   const myRowByEvent = new Map((myRows ?? []).map((r) => [r.event_id, r]));

@@ -36,7 +36,7 @@ export default async function FighterPage({ params }: { params: Promise<{ id: st
   const debut = history.length > 0 ? history[history.length - 1] : null;
 
   return (
-    <div className="stagger-in flex flex-col gap-4 px-4 py-8">
+    <div className="flex flex-col gap-4 px-4 py-8">
       <BackLink href="/fighters">Najít bojovníka</BackLink>
 
       <FighterIdentity fighter={fighter} history={history} record={record} size="lg" />
@@ -58,7 +58,7 @@ export default async function FighterPage({ params }: { params: Promise<{ id: st
         <SectionHeading>
           Zápasy v OKTAGONU
           {history.length > 0 && (
-            <span className="text-sm font-normal tabular-nums text-neutral-500 dark:text-neutral-400">
+            <span className="text-sm font-normal tabular-nums text-neutral-600 dark:text-neutral-400">
               {history.length}
             </span>
           )}
@@ -67,14 +67,14 @@ export default async function FighterPage({ params }: { params: Promise<{ id: st
         {/* Debut date rather than a count on its own: "od roku 2019" is what
             anyone actually means by "jak dlouho už tu je". */}
         {debut && (
-          <p className="text-xs text-neutral-500 dark:text-neutral-400">
+          <p className="text-xs text-neutral-600 dark:text-neutral-400">
             V OKTAGONU od {new Date(debut.event_date).getFullYear()} · debut proti{" "}
             {debut.opponent_name} na {debut.event_label}
           </p>
         )}
 
         {history.length === 0 ? (
-          <div className="glass-surface rounded-xl border p-6 text-center text-neutral-600 dark:text-neutral-400">
+          <div className="mat-surface rounded-xl border p-6 text-center text-neutral-600 dark:text-neutral-400">
             Tady zatím nic — buď je to jeho premiéra v OKTAGONU, nebo se historie ještě nestihla
             natáhnout.
           </div>

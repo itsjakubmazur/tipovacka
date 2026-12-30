@@ -3,21 +3,40 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --background: #f1f1f2;
+  --background: #e3e4e6;
   --foreground: #0a0a0a;
   --accent: #ffd400;
+  --surface: #ffffff;
+  --raised: #eeeff1;
+  --line: rgb(0 0 0 / 0.12);
+  /* how far a corner is cut. The cage has eight sides, so nothing here is
+     round: browsers with corner-shape get a true bevel, the rest a tight
+     radius. The big pieces are cut with .cut everywhere. */
+  --corner: 4px;
 }
 
 .dark {
-  --background: #161616;
-  --foreground: #ededed;
+  --background: #121212;
+  --foreground: #f4f4f2;
   --accent: #ffd400;
+  --surface: #1e1e1e;
+  --raised: #2c2c2c;
+  --line: rgb(255 255 255 / 0.12);
+}
+
+@supports (corner-shape: bevel) {
+  :root {
+    --corner: 9px;
+  }
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-accent: var(--accent);
+  --color-line: var(--line);
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
@@ -27,26 +46,6 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans), Arial, Helvetica, sans-serif;
-}
-
-body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background-image:
-    radial-gradient(circle at 12% 8%, rgba(255, 212, 0, 0.34), transparent 42%),
-    radial-gradient(circle at 88% 16%, rgba(255, 212, 0, 0.14), transparent 46%),
-    radial-gradient(circle at 50% 98%, rgba(255, 212, 0, 0.1), transparent 50%);
-  filter: blur(70px);
-}
-
-.dark body::before {
-  background-image:
-    radial-gradient(circle at 12% 8%, rgba(255, 212, 0, 0.2), transparent 42%),
-    radial-gradient(circle at 88% 16%, rgba(255, 212, 0, 0.09), transparent 46%),
-    radial-gradient(circle at 50% 98%, rgba(255, 212, 0, 0.07), transparent 50%);
 }
 
 @keyframes modal-backdrop-in {
@@ -392,59 +391,23 @@ body::before {
   }
 }
 
-/* Page content arrives instead of appearing. The leaderboard had this and
-   felt noticeably more alive than every other section, so it's now a
-   page-level utility: put .stagger-in on a container and its direct children
-   animate in one after another. Capped with nth-child so a long list doesn't
-   trail off into a slow drip. */
-.stagger-in > * {
-  animation: row-in 0.6s cubic-bezier(0.22, 1, 0.36, 1) backwards;
-}
-.stagger-in > *:nth-child(1) { animation-delay: 0ms; }
-.stagger-in > *:nth-child(2) { animation-delay: 55ms; }
-.stagger-in > *:nth-child(3) { animation-delay: 110ms; }
-.stagger-in > *:nth-child(4) { animation-delay: 165ms; }
-.stagger-in > *:nth-child(5) { animation-delay: 220ms; }
-.stagger-in > *:nth-child(6) { animation-delay: 275ms; }
-.stagger-in > *:nth-child(7) { animation-delay: 330ms; }
-.stagger-in > *:nth-child(n + 8) { animation-delay: 385ms; }
-
-/* The confetti canvas is position:fixed and covers the screen - sliding it
-   in would drag the whole overlay off-centre. */
-.stagger-in > canvas {
-  animation: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .stagger-in > * {
-    animation: none;
-  }
-}
-
 /* ---------------------------------------------------------------------------
    Motion vocabulary, part two. Same rule as everything above: unhurried,
    always cancellable by prefers-reduced-motion, never blocking input.
    --------------------------------------------------------------------------- */
 
-/* Every route change fades and lifts its content. One class on the page shell
-   rather than per-page choreography, so nothing anywhere is a hard cut. */
+/* A route change is a short fade, nothing more. Pages used to also stagger
+   their blocks in one by one; seen on every tap it stopped being a flourish
+   and became a wait. Motion is spent on moments instead: the poster growing
+   into the detail, the lock reveal, a result landing, the belt. */
 @keyframes page-in {
   from {
     opacity: 0;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
   }
 }
 
-/* Short on purpose: most pages also carry .stagger-in, and two full-length
-   entrances stacked on top of each other read as the page being slow to load
-   rather than as choreography. This one is the settle; the stagger is the
-   detail. */
 .animate-page-in {
-  animation: page-in 0.3s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation: page-in 0.2s ease-out;
 }
 
 /* Switching galas on the leaderboard: the board you left slides out of the
@@ -649,15 +612,19 @@ body::before {
   }
 }
 
-/* Wrapped's own display face. Anton is condensed, single-weight and reads as
-   a fight poster rather than as UI - which is the whole point: the recap is
-   an event, the rest of the app is a tool. Loaded only on /wrapped, and only
-   used on the type that carries a scene (numbers, headlines), never on body
-   copy, where a condensed face at small sizes would just be harder to read. */
+/* The display face. Anton is condensed, single-weight and reads as a fight
+   poster rather than as UI, so it is kept for what a poster would shout: gala
+   titles, scores, the belt, and Wrapped. Never body copy or labels, and never
+   below 20px, where a condensed face is just harder to read. */
+.display-type,
 .wrapped-display {
   font-family: var(--font-wrapped), var(--font-geist-sans), sans-serif;
   font-weight: 400;
   letter-spacing: 0.005em;
+}
+.display-type,
+.wrapped-display {
+  text-transform: uppercase;
 }
 
 /* The posters behind the scenes stay recognisable, so the type earns its
@@ -669,489 +636,171 @@ body::before {
 }
 
 /* ---------------------------------------------------------------------------
-   Liquid glass. A capsule that behaves like a piece of glass laid on the page
-   rather than a translucent rectangle: it refracts what is under it, catches a
-   highlight along its top edge and drops a soft shadow.
-
-   The look is three things stacked, and all three are needed - drop any one
-   and it flattens back into a grey pill:
-   1. a heavy blur with saturation pushed up, so colour bleeds through
-   2. a vertical gradient, brighter at the top, that reads as a curved surface
-   3. inset highlights: a bright specular line along the top inside edge, a
-      dimmer one along the bottom, and a rim all the way round
+   Materials. Flat, opaque fills with cut corners - a fight poster and a garage
+   wall, not a pane of glass. Depth is a step of lightness, never a blur or a
+   highlight, and yellow is solid paint: it marks what you picked, who you are
+   and the one thing to press.
    --------------------------------------------------------------------------- */
-.glass-floating {
-  background-image: linear-gradient(
-    to bottom,
-    rgba(255, 255, 255, 0.6) 0%,
-    rgba(255, 255, 255, 0.3) 45%,
-    rgba(255, 255, 255, 0.42) 100%
-  );
-  backdrop-filter: blur(24px) saturate(200%);
-  box-shadow:
-    inset 0 1px 0.5px 0 rgba(255, 255, 255, 0.95),
-    inset 0 -1px 0.5px 0 rgba(255, 255, 255, 0.5),
-    inset 0 0 0 0.5px rgba(255, 255, 255, 0.6),
-    0 1px 2px rgba(0, 0, 0, 0.12),
-    0 8px 24px -8px rgba(0, 0, 0, 0.28);
+.mat-surface,
+.mat-pill,
+.mat-panel,
+.mat-field,
+.mat-accent,
+.mat-accent-soft,
+.mat-green,
+.mat-blue,
+.mat-danger,
+.mat-success,
+.mat-thumb {
+  border-radius: var(--corner);
+  corner-shape: bevel;
 }
 
-/* Dark here is the .dark class and nothing else. These two rules used to have
-   a prefers-color-scheme twin, which fires off the *system* setting - so
-   anyone running a dark OS and choosing the light theme in the app got dark
-   glass capsules sitting on a light page. */
-.dark .glass-floating {
-  background-image: linear-gradient(
-    to bottom,
-    rgba(255, 255, 255, 0.16) 0%,
-    rgba(255, 255, 255, 0.06) 45%,
-    rgba(255, 255, 255, 0.1) 100%
-  );
-  box-shadow:
-    inset 0 1px 0.5px 0 rgba(255, 255, 255, 0.4),
-    inset 0 -1px 0.5px 0 rgba(255, 255, 255, 0.14),
-    inset 0 0 0 0.5px rgba(255, 255, 255, 0.16),
-    0 1px 2px rgba(0, 0, 0, 0.5),
-    0 8px 24px -8px rgba(0, 0, 0, 0.7);
+.mat-surface {
+  border-color: transparent;
+  background-color: var(--surface);
 }
-
-/* The pill riding inside the capsule. Lighter glass again, so the active
-   segment looks like a lens sitting on the bar rather than a painted block. */
-.glass-thumb {
-  background-image: linear-gradient(
-    to bottom,
-    rgba(255, 255, 255, 0.95) 0%,
-    rgba(255, 255, 255, 0.72) 100%
-  );
-  box-shadow:
-    inset 0 1px 0.5px 0 rgba(255, 255, 255, 1),
-    inset 0 0 0 0.5px rgba(255, 255, 255, 0.8),
-    0 2px 6px rgba(0, 0, 0, 0.18);
+.mat-surface-interactive {
+  transition: background-color 0.15s ease-out;
 }
-
-.dark .glass-thumb {
-  background-image: linear-gradient(
-    to bottom,
-    rgba(255, 255, 255, 0.3) 0%,
-    rgba(255, 255, 255, 0.16) 100%
-  );
-  box-shadow:
-    inset 0 1px 0.5px 0 rgba(255, 255, 255, 0.55),
-    inset 0 0 0 0.5px rgba(255, 255, 255, 0.22),
-    0 2px 6px rgba(0, 0, 0, 0.5);
+.mat-surface-interactive:hover {
+  background-color: var(--raised);
 }
-
-/* The thumb again, in the accent, for the selected tab in the bottom nav.
-   glass-accent-soft is the wrong material here: it is tuned to sit on a page
-   surface, and 22% yellow over the near-white capsule comes out as barely
-   tinted cream. Same construction as .glass-thumb, carrying the accent
-   instead of white, so the selected tab reads as chosen at a glance in both
-   themes. Its own class rather than a tweak to glass-accent-soft, which 26
-   other components rely on staying quiet. */
-.glass-thumb-accent {
-  border-color: rgba(190, 158, 0, 0.55);
-  background-image: linear-gradient(
-    to bottom,
-    rgba(255, 212, 0, 0.72) 0%,
-    rgba(255, 212, 0, 0.46) 100%
-  );
-  box-shadow:
-    inset 0 1px 0.5px 0 rgba(255, 255, 255, 0.85),
-    inset 0 0 0 0.5px rgba(255, 255, 255, 0.45),
-    0 2px 6px rgba(0, 0, 0, 0.16);
+.mat-pill {
+  border-color: transparent;
+  background-color: var(--raised);
 }
-
-.dark .glass-thumb-accent {
-  border-color: rgba(255, 212, 0, 0.42);
-  background-image: linear-gradient(
-    to bottom,
-    rgba(255, 212, 0, 0.24) 0%,
-    rgba(255, 212, 0, 0.12) 100%
-  );
-  box-shadow:
-    inset 0 1px 0.5px 0 rgba(255, 255, 255, 0.3),
-    inset 0 0 0 0.5px rgba(255, 212, 0, 0.24),
-    0 2px 6px rgba(0, 0, 0, 0.5);
+.mat-panel {
+  border-color: var(--line);
+  background-color: var(--surface);
+  box-shadow: 0 24px 60px -16px rgb(0 0 0 / 0.55);
 }
-
-/* ---------------------------------------------------------------------------
-   Glass, part two: the surfaces that do NOT float.
-
-   A card sits on body::before - a yellow glow already blurred by 70px. There
-   is no detail back there to bend, so a backdrop-filter on a card costs a
-   compositing layer and returns nothing you can see. The event page had ~90 of
-   them (a card plus eight pills, ten fights over), which is exactly the kind
-   of thing that makes an iPhone stutter while scrolling.
-
-   So these two keep the *look* of glass - the vertical gradient, the specular
-   line along the top edge, the hairline rim - and drop the blur. Only the
-   floating layer above, which really does have content underneath, pays for a
-   backdrop-filter.
-   --------------------------------------------------------------------------- */
-.glass-surface {
-  border-color: rgba(255, 255, 255, 0.5);
-  background-image: linear-gradient(
-    to bottom,
-    rgba(255, 255, 255, 0.55) 0%,
-    rgba(255, 255, 255, 0.32) 100%
-  );
-  box-shadow:
-    inset 0 1px 0.5px 0 rgba(255, 255, 255, 0.85),
-    0 1px 2px rgba(0, 0, 0, 0.08),
-    0 10px 24px -12px rgba(0, 0, 0, 0.3);
+.mat-field {
+  border-color: color-mix(in srgb, var(--foreground) 32%, transparent);
+  background-color: var(--background);
 }
-
-.glass-surface-interactive:hover {
-  border-color: rgba(255, 255, 255, 0.9);
-  box-shadow:
-    inset 0 1px 0.5px 0 rgba(255, 255, 255, 0.95),
-    0 2px 4px rgba(0, 0, 0, 0.1),
-    0 16px 32px -14px rgba(0, 0, 0, 0.38);
-}
-
-.glass-pill {
-  border-color: rgba(255, 255, 255, 0.6);
-  background-image: linear-gradient(
-    to bottom,
-    rgba(255, 255, 255, 0.9) 0%,
-    rgba(255, 255, 255, 0.68) 100%
-  );
-  box-shadow:
-    inset 0 1px 0.5px 0 rgba(255, 255, 255, 0.9),
-    0 1px 2px rgba(0, 0, 0, 0.1);
-}
-
-.dark .glass-surface {
-  border-color: rgba(255, 255, 255, 0.1);
-  background-image: linear-gradient(
-    to bottom,
-    rgba(255, 255, 255, 0.09) 0%,
-    rgba(255, 255, 255, 0.04) 100%
-  );
-  box-shadow:
-    inset 0 1px 0.5px 0 rgba(255, 255, 255, 0.13),
-    0 1px 2px rgba(0, 0, 0, 0.4),
-    0 10px 24px -12px rgba(0, 0, 0, 0.7);
-}
-
-.dark .glass-surface-interactive:hover {
-  border-color: rgba(255, 255, 255, 0.24);
-  box-shadow:
-    inset 0 1px 0.5px 0 rgba(255, 255, 255, 0.2),
-    0 2px 4px rgba(0, 0, 0, 0.45),
-    0 16px 32px -14px rgba(0, 0, 0, 0.8);
-}
-
-.dark .glass-pill {
-  border-color: rgba(255, 255, 255, 0.16);
-  background-image: linear-gradient(
-    to bottom,
-    rgba(255, 255, 255, 0.14) 0%,
-    rgba(255, 255, 255, 0.07) 100%
-  );
-  box-shadow:
-    inset 0 1px 0.5px 0 rgba(255, 255, 255, 0.18),
-    0 1px 2px rgba(0, 0, 0, 0.45);
-}
-
-/* iOS has "Reduce Transparency" in Accessibility and the browsers expose it.
-   Translucency is the whole point of the effect, so when it's turned off the
-   surfaces go solid rather than half-hearted - and the text contrast that the
-   setting exists to protect comes back with them. */
-@media (prefers-reduced-transparency: reduce) {
-  .glass-floating,
-  .glass-surface,
-  .glass-pill,
-  .glass-thumb {
-    background-image: none;
-    backdrop-filter: none;
-    background-color: #ffffff;
-  }
-  .dark .glass-floating,
-  .dark .glass-surface,
-  .dark .glass-pill,
-  .dark .glass-thumb {
-    background-color: #1f1f1f;
-  }
-}
-
-/* The app header carries white type in both themes, so its glass has to be
-   dark in both - a light pane under white letters is just a blank strip.
-   Apple's own chrome does the same thing: dark glass over the content, with
-   the specular edge left bright so it still reads as a surface. */
-.glass-chrome,
-.dark .glass-chrome {
-  background-image: linear-gradient(
-    to bottom,
-    rgba(20, 20, 22, 0.82) 0%,
-    rgba(10, 10, 12, 0.72) 100%
-  );
-  box-shadow:
-    inset 0 1px 0.5px 0 rgba(255, 255, 255, 0.22),
-    inset 0 -0.5px 0 0 rgba(255, 255, 255, 0.08),
-    0 1px 12px rgba(0, 0, 0, 0.3);
-}
-
-@media (prefers-reduced-transparency: reduce) {
-  .glass-chrome,
-  .dark .glass-chrome {
-    background-image: none;
-    background-color: #0b0b0c;
-  }
-}
-
-/* ---------------------------------------------------------------------------
-   A panel: a modal, a sheet, a popover. Like .glass-floating it really does sit
-   over content and so pays for a backdrop-filter, but it holds paragraphs of
-   text rather than two words, and 30% white over a blurred photo is not
-   something you can read. Same glass, far more of it - the .glass-bar
-   reasoning, applied to the panels instead of the bar.
-   --------------------------------------------------------------------------- */
-.glass-panel {
-  border-color: rgba(255, 255, 255, 0.6);
-  background-image: linear-gradient(
-    to bottom,
-    rgba(255, 255, 255, 0.92) 0%,
-    rgba(255, 255, 255, 0.86) 100%
-  );
-  backdrop-filter: blur(28px) saturate(180%);
-  box-shadow:
-    inset 0 1px 0.5px 0 rgba(255, 255, 255, 0.95),
-    inset 0 0 0 0.5px rgba(255, 255, 255, 0.6),
-    0 2px 6px rgba(0, 0, 0, 0.14),
-    0 24px 60px -20px rgba(0, 0, 0, 0.45);
-}
-
-.dark .glass-panel {
-  border-color: rgba(255, 255, 255, 0.12);
-  background-image: linear-gradient(
-    to bottom,
-    rgba(26, 26, 29, 0.93) 0%,
-    rgba(16, 16, 19, 0.9) 100%
-  );
-  box-shadow:
-    inset 0 1px 0.5px 0 rgba(255, 255, 255, 0.16),
-    inset 0 0 0 0.5px rgba(255, 255, 255, 0.08),
-    0 2px 6px rgba(0, 0, 0, 0.5),
-    0 24px 60px -20px rgba(0, 0, 0, 0.85);
-}
-
-/* The accent, as glass. Everything you have actively chosen - the method, the
-   round, the jump-to-untipped button - used to be a flat slab of #ffd400. Same
-   yellow, but lit: brighter along the top where the light catches it, a rim to
-   give it an edge, and a soft accent-coloured glow underneath so it lifts off
-   the card. The type stays black, so it survives at any brightness.
-
-   The gradient stays near-opaque on purpose. A chosen pill is the loudest
-   thing on a fight card and has to keep reading as chosen from arm's length -
-   this is glass for the sake of the light on it, not for what shows through. */
-.glass-accent {
-  border-color: rgba(190, 158, 0, 0.55);
-  background-image: linear-gradient(
-    to bottom,
-    rgba(255, 226, 77, 0.98) 0%,
-    rgba(255, 212, 0, 0.94) 55%,
-    rgba(232, 190, 0, 0.96) 100%
-  );
+.mat-accent {
+  border-color: transparent;
+  background-color: var(--accent);
   color: #000;
-  box-shadow:
-    inset 0 1px 0.5px 0 rgba(255, 255, 255, 0.85),
-    inset 0 -1px 0.5px 0 rgba(140, 115, 0, 0.25),
-    inset 0 0 0 0.5px rgba(255, 255, 255, 0.35),
-    0 1px 2px rgba(0, 0, 0, 0.18),
-    0 6px 16px -8px rgba(255, 212, 0, 0.75);
 }
-
-.dark .glass-accent {
-  border-color: rgba(255, 212, 0, 0.5);
-  box-shadow:
-    inset 0 1px 0.5px 0 rgba(255, 255, 255, 0.9),
-    inset 0 -1px 0.5px 0 rgba(140, 115, 0, 0.3),
-    inset 0 0 0 0.5px rgba(255, 255, 255, 0.3),
-    0 1px 2px rgba(0, 0, 0, 0.5),
-    0 6px 20px -8px rgba(255, 212, 0, 0.55);
+.mat-accent-soft {
+  border-color: transparent;
+  background-color: var(--raised);
 }
-
-@media (prefers-reduced-transparency: reduce) {
-  .glass-accent {
-    background-image: none;
-    background-color: var(--accent);
-  }
-}
-
-/* The thumb again, but for a pill riding on .glass-chrome. The light thumb is
-   a near-white lens, which on dark chrome is a spotlight rather than a pane -
-   so this is the same construction inverted. */
-.glass-thumb-chrome {
-  background-image: linear-gradient(
-    to bottom,
-    rgba(255, 255, 255, 0.16) 0%,
-    rgba(255, 255, 255, 0.07) 100%
-  );
-  box-shadow:
-    inset 0 1px 0.5px 0 rgba(255, 255, 255, 0.35),
-    inset 0 0 0 0.5px rgba(255, 255, 255, 0.16),
-    0 1px 3px rgba(0, 0, 0, 0.35);
-}
-
-@media (prefers-reduced-transparency: reduce) {
-  .glass-thumb-chrome {
-    background-image: none;
-    background-color: rgba(255, 255, 255, 0.16);
-  }
-}
-
-/* The quiet half of the accent: panels that want attention without shouting -
-   the payout pool, the jistotka intro, the install guide, "tipni si". They
-   were a flat bg-accent/10 wash with a yellow rim, which is a whole tier of
-   surface that the glass vocabulary skipped. Same tint, now with the gradient
-   and the specular edge every other surface carries. */
-.glass-accent-soft {
-  border-color: rgba(190, 158, 0, 0.45);
-  background-image: linear-gradient(
-    to bottom,
-    rgba(255, 212, 0, 0.22) 0%,
-    rgba(255, 212, 0, 0.1) 100%
-  );
-  box-shadow:
-    inset 0 1px 0.5px 0 rgba(255, 255, 255, 0.7),
-    0 1px 2px rgba(0, 0, 0, 0.06);
-}
-
-.dark .glass-accent-soft {
-  border-color: rgba(255, 212, 0, 0.35);
-  background-image: linear-gradient(
-    to bottom,
-    rgba(255, 212, 0, 0.14) 0%,
-    rgba(255, 212, 0, 0.06) 100%
-  );
-  box-shadow:
-    inset 0 1px 0.5px 0 rgba(255, 255, 255, 0.14),
-    0 1px 2px rgba(0, 0, 0, 0.4);
-}
-
-/* The other two tones a tag can carry. Flat green and blue next to a lit
-   yellow made one lookup table where a third of the rows were a different
-   material. */
-.glass-green {
-  border-color: rgba(21, 128, 61, 0.5);
-  background-image: linear-gradient(
-    to bottom,
-    rgba(34, 168, 83, 0.98) 0%,
-    rgba(21, 128, 61, 0.96) 100%
-  );
+.mat-green {
+  border-color: transparent;
+  background-color: #15803d;
   color: #fff;
-  box-shadow:
-    inset 0 1px 0.5px 0 rgba(255, 255, 255, 0.45),
-    inset 0 0 0 0.5px rgba(255, 255, 255, 0.2),
-    0 1px 2px rgba(0, 0, 0, 0.2),
-    0 6px 16px -8px rgba(22, 163, 74, 0.6);
 }
-
-.glass-blue {
-  border-color: rgba(29, 78, 216, 0.5);
-  background-image: linear-gradient(
-    to bottom,
-    rgba(80, 150, 255, 0.98) 0%,
-    rgba(37, 99, 235, 0.96) 100%
-  );
+.mat-blue {
+  border-color: transparent;
+  background-color: #2563eb;
   color: #fff;
-  box-shadow:
-    inset 0 1px 0.5px 0 rgba(255, 255, 255, 0.45),
-    inset 0 0 0 0.5px rgba(255, 255, 255, 0.2),
-    0 1px 2px rgba(0, 0, 0, 0.2),
-    0 6px 16px -8px rgba(59, 130, 246, 0.6);
+}
+.mat-danger {
+  border-color: transparent;
+  background-color: color-mix(in srgb, #dc2626 16%, var(--surface));
+}
+.mat-success {
+  border-color: transparent;
+  background-color: color-mix(in srgb, #16a34a 18%, var(--surface));
+}
+/* the chosen segment: ink on light, chalk on dark */
+.mat-thumb {
+  background-color: var(--foreground);
+}
+/* header and the parts that are black in both themes */
+.mat-chrome {
+  background-color: #000;
+}
+.mat-floating {
+  border-color: var(--line);
+  background-color: var(--surface);
+  box-shadow: 0 10px 28px -8px rgb(0 0 0 / 0.5);
+}
+.mat-chrome.mat-floating {
+  background-color: #000;
+  box-shadow: none;
 }
 
-/* Voided fights and failed rows: red, but translucent in both themes. The old
-   pair was bg-red-50 in light and red-950/40 in dark, so the light page got an
-   opaque slab where the dark one got glass - in the *other* branch of the same
-   ternary from .glass-surface. */
-.glass-danger {
-  border-color: rgba(185, 28, 28, 0.35);
-  background-image: linear-gradient(
-    to bottom,
-    rgba(239, 68, 68, 0.16) 0%,
-    rgba(239, 68, 68, 0.07) 100%
-  );
-  box-shadow:
-    inset 0 1px 0.5px 0 rgba(255, 255, 255, 0.5),
-    0 1px 2px rgba(0, 0, 0, 0.06);
-}
-
-.dark .glass-danger {
-  border-color: rgba(248, 113, 113, 0.3);
-  box-shadow:
-    inset 0 1px 0.5px 0 rgba(255, 255, 255, 0.1),
-    0 1px 2px rgba(0, 0, 0, 0.4);
-}
-
-.glass-success {
-  border-color: rgba(21, 128, 61, 0.35);
-  background-image: linear-gradient(
-    to bottom,
-    rgba(34, 197, 94, 0.16) 0%,
-    rgba(34, 197, 94, 0.07) 100%
-  );
-  box-shadow:
-    inset 0 1px 0.5px 0 rgba(255, 255, 255, 0.5),
-    0 1px 2px rgba(0, 0, 0, 0.06);
-}
-
-.dark .glass-success {
-  border-color: rgba(74, 222, 128, 0.3);
-  box-shadow:
-    inset 0 1px 0.5px 0 rgba(255, 255, 255, 0.1),
-    0 1px 2px rgba(0, 0, 0, 0.4);
-}
-
-@media (prefers-reduced-transparency: reduce) {
-  .glass-accent-soft,
-  .glass-danger,
-  .glass-success,
-  .glass-green,
-  .glass-blue {
-    background-image: none;
+/* All corners cut, in every browser. For the big pieces: fight cards, the
+   winner, the poster. Clips whatever hangs outside, focus rings included, so
+   what is inside draws its focus on the inside. */
+/* in a layer, so that [--c:8px] on the element can make it smaller */
+@layer base {
+  .cut {
+    --c: 16px;
   }
 }
-
-/* A field is the one surface that should look pressed *into* the page rather
-   than laid on it, so the specular runs the other way: a soft shadow along the
-   inside top edge instead of a highlight, and no drop shadow at all. */
-.glass-field {
-  border-color: rgba(0, 0, 0, 0.12);
-  background-image: linear-gradient(
-    to bottom,
-    rgba(255, 255, 255, 0.5) 0%,
-    rgba(255, 255, 255, 0.78) 100%
+.cut {
+  border-radius: 0;
+  corner-shape: round;
+  clip-path: polygon(
+    var(--c) 0,
+    calc(100% - var(--c)) 0,
+    100% var(--c),
+    100% calc(100% - var(--c)),
+    calc(100% - var(--c)) 100%,
+    var(--c) 100%,
+    0 calc(100% - var(--c)),
+    0 var(--c)
   );
-  box-shadow:
-    inset 0 1px 1.5px 0 rgba(0, 0, 0, 0.07),
-    inset 0 -1px 0.5px 0 rgba(255, 255, 255, 0.8);
 }
 
-.dark .glass-field {
-  border-color: rgba(255, 255, 255, 0.14);
-  background-image: linear-gradient(
-    to bottom,
-    rgba(0, 0, 0, 0.28) 0%,
-    rgba(255, 255, 255, 0.04) 100%
-  );
-  box-shadow:
-    inset 0 1px 1.5px 0 rgba(0, 0, 0, 0.4),
-    inset 0 -1px 0.5px 0 rgba(255, 255, 255, 0.08);
+/* Your own row on a board: painted, not tinted. */
+.row-me {
+  background-color: var(--accent);
+  color: #000;
+}
+.row-me :where(a, span, div, p, svg, strong) {
+  color: inherit;
 }
 
-@media (prefers-reduced-transparency: reduce) {
-  .glass-panel,
-  .glass-field {
-    background-image: none;
-    backdrop-filter: none;
-    background-color: #ffffff;
+/* ---------------------------------------------------------------------------
+   The fight. Two corners meeting on a slant; the one you pick floods with
+   paint, so a tipped card is a wall of posters only you could have made.
+   --------------------------------------------------------------------------- */
+.fight {
+  container-type: inline-size;
+}
+.corner {
+  position: absolute;
+  inset: 0;
+}
+.corner-a {
+  --shape: polygon(0 0, 55% 0, 45% 100%, 0 100%);
+  --shape-from: polygon(0 0, 0 0, 0 100%, 0 100%);
+  clip-path: var(--shape);
+  background-color: var(--raised);
+}
+.corner-b {
+  --shape: polygon(55% 0, 100% 0, 100% 100%, 45% 100%);
+  --shape-from: polygon(100% 0, 100% 0, 100% 100%, 100% 100%);
+  clip-path: var(--shape);
+  background-color: color-mix(in srgb, var(--raised) 45%, var(--surface));
+}
+@keyframes corner-flood {
+  from {
+    clip-path: var(--shape-from);
   }
-  .dark .glass-panel,
-  .dark .glass-field {
-    background-color: #1f1f1f;
+}
+.corner-flood {
+  animation: corner-flood 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.corner-accent {
+  background-color: var(--accent);
+}
+.corner-blue {
+  background-color: #2563eb;
+}
+/* the pick did not come in: the paint has worn off */
+.corner-missed {
+  background-color: color-mix(in srgb, var(--accent) 26%, var(--surface));
+}
+@media (prefers-reduced-motion: reduce) {
+  .corner-flood {
+    animation: none;
   }
 }
 
@@ -1168,7 +817,7 @@ body::before {
 }
 
 .animate-nav-pill {
-  animation: nav-pill-in 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: nav-pill-in 180ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1177,64 +826,213 @@ body::before {
   }
 }
 
-/* Dropped onto a glass surface while it is animating. Re-blurring a changing
-   backdrop every frame is the expensive part of moving glass; without the
-   blur the same transition is a plain composite. Paired with useSettling,
-   which puts it on for the length of the animation and takes it off again -
-   so the surface is only ever flat while it is in motion, where the
-   difference cannot be seen. */
-.glass-settling {
-  backdrop-filter: none !important;
+/* A finger needs about 44px; a quiet text button should not have to look that
+   big to be that easy to hit. */
+.hit-area {
+  position: relative;
+}
+.hit-area::after {
+  content: "";
+  position: absolute;
+  inset: -10px -8px;
 }
 
-/* The bottom nav capsule. It floats clear of all four edges over whatever the
-   page is showing, so it is built like the rest of the floating glass: blur,
-   gradient, specular top and bottom, a rim all the way round, a drop shadow.
+/* ---------------------------------------------------------------------------
+   Season-two moments. The four places motion is allowed to be loud: the
+   poster growing into the detail, the tips turning over at the lock, a result
+   landing, and the belt.
+   --------------------------------------------------------------------------- */
 
-   The alpha is the whole point and it used to be wrong. This started life as
-   an edge-anchored slab at 92% white, where opacity cost nothing because
-   there was never anything behind it worth seeing. As a capsule at that fill
-   it reads as a solid lozenge - no amount of blur shows through 92% white.
-   It sits in the same range as .glass-floating now, three stops like the
-   header, and the blur does the legibility work instead of the paint. */
-.glass-bar {
-  background-image: linear-gradient(
-    to bottom,
-    rgba(255, 255, 255, 0.74) 0%,
-    rgba(255, 255, 255, 0.54) 50%,
-    rgba(255, 255, 255, 0.64) 100%
-  );
-  backdrop-filter: blur(24px) saturate(200%);
-  box-shadow:
-    inset 0 1px 0.5px 0 rgba(255, 255, 255, 0.95),
-    inset 0 -1px 0.5px 0 rgba(255, 255, 255, 0.6),
-    inset 0 0 0 0.5px rgba(0, 0, 0, 0.08),
-    0 2px 6px rgba(0, 0, 0, 0.12),
-    0 12px 32px -10px rgba(0, 0, 0, 0.35);
+/* The tapped poster becomes the detail's header. */
+::view-transition-group(.poster) {
+  animation-duration: 420ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: 3;
+}
+::view-transition-old(.poster),
+::view-transition-new(.poster) {
+  height: 100%;
+  width: 100%;
+  object-fit: cover;
+  overflow: clip;
 }
 
-.dark .glass-bar {
-  background-image: linear-gradient(
-    to bottom,
-    rgba(30, 30, 34, 0.7) 0%,
-    rgba(16, 16, 20, 0.5) 50%,
-    rgba(20, 20, 24, 0.6) 100%
-  );
-  box-shadow:
-    inset 0 1px 0.5px 0 rgba(255, 255, 255, 0.28),
-    inset 0 -1px 0.5px 0 rgba(255, 255, 255, 0.1),
-    inset 0 0 0 0.5px rgba(255, 255, 255, 0.16),
-    0 2px 6px rgba(0, 0, 0, 0.5),
-    0 14px 36px -10px rgba(0, 0, 0, 0.75);
-}
-
-@media (prefers-reduced-transparency: reduce) {
-  .glass-bar {
-    background-image: none;
-    backdrop-filter: none;
-    background-color: #ffffff;
+/* Lock: the party's tips turn over, fight by fight. */
+@keyframes tip-turn {
+  from {
+    transform: rotateX(-92deg);
+    filter: brightness(0.4);
   }
-  .dark .glass-bar {
-    background-color: #17171a;
+  60% {
+    filter: brightness(1.25);
   }
+  to {
+    transform: rotateX(0);
+    filter: brightness(1);
+  }
+}
+.tip-turn {
+  transform-origin: 50% 0;
+  animation: tip-turn 0.7s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+@keyframes tip-share {
+  from {
+    transform: scaleX(0);
+  }
+}
+.tip-share {
+  animation: tip-share 0.8s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+/* A result lands while you watch: the card takes a hit of light, the points
+   jump out of the corner. The loser going grey is FightMatchup's own. */
+@keyframes result-land {
+  0% {
+    box-shadow: 0 0 0 0 rgba(255, 212, 0, 0.7);
+    filter: brightness(1.35);
+  }
+  100% {
+    box-shadow: 0 0 0 18px rgba(255, 212, 0, 0);
+    filter: brightness(1);
+  }
+}
+.result-land {
+  animation: result-land 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes points-pop {
+  0% {
+    opacity: 0;
+    transform: scale(2.6) rotate(-8deg);
+  }
+  55% {
+    opacity: 1;
+    transform: scale(0.94) rotate(2deg);
+  }
+  100% {
+    transform: scale(1) rotate(0);
+  }
+}
+.points-pop {
+  animation: points-pop 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.45s backwards;
+}
+
+/* The belt. */
+.belt-stage {
+  background: #070706;
+  animation: page-in 0.4s ease-out;
+}
+.belt-light {
+  position: absolute;
+  inset: -20% -30%;
+  background: conic-gradient(
+    from 180deg at 50% -10%,
+    transparent 150deg,
+    rgba(255, 230, 128, 0.28) 172deg,
+    rgba(255, 243, 176, 0.42) 180deg,
+    rgba(255, 230, 128, 0.28) 188deg,
+    transparent 210deg
+  );
+  animation: belt-light 1.6s cubic-bezier(0.22, 1, 0.36, 1) 0.5s backwards;
+}
+@keyframes belt-light {
+  from {
+    opacity: 0;
+    transform: rotate(-24deg);
+  }
+}
+@keyframes belt-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+.belt-line {
+  animation: belt-rise 0.6s ease-out 0.2s backwards;
+}
+@keyframes belt-previous {
+  0% {
+    opacity: 0;
+    filter: grayscale(0) blur(0);
+  }
+  35% {
+    opacity: 1;
+    filter: grayscale(0) blur(0);
+  }
+  100% {
+    opacity: 0.45;
+    filter: grayscale(1) blur(1px);
+    transform: scale(0.9);
+  }
+}
+.belt-previous {
+  animation: belt-previous 1.6s ease-in-out 0.3s both;
+}
+@keyframes belt-travel {
+  0% {
+    opacity: 0;
+    transform: translateY(-46vh) scale(0.5) rotate(-14deg);
+  }
+  70% {
+    opacity: 1;
+    transform: translateY(10px) scale(1.06) rotate(1.5deg);
+  }
+  100% {
+    transform: none;
+  }
+}
+.belt-travel {
+  filter: drop-shadow(0 24px 40px rgba(0, 0, 0, 0.7));
+  animation: belt-travel 1.2s cubic-bezier(0.22, 1, 0.36, 1) 1.2s backwards;
+}
+@keyframes belt-name {
+  0% {
+    opacity: 0;
+    transform: scale(2.4);
+    filter: blur(12px);
+  }
+  100% {
+    transform: scale(1);
+    filter: blur(0);
+  }
+}
+.belt-name {
+  animation: belt-name 0.5s cubic-bezier(0.22, 1, 0.36, 1) 2.2s backwards;
+}
+.belt-after {
+  animation: belt-rise 0.6s ease-out 2.7s backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-page-in,
+  .tip-turn,
+  .tip-share,
+  .result-land,
+  .points-pop,
+  .belt-stage,
+  .belt-light,
+  .belt-line,
+  .belt-travel,
+  .belt-name,
+  .belt-after {
+    animation: none;
+  }
+  .belt-previous {
+    animation: none;
+    opacity: 0.45;
+  }
+}
+
+/* The parts the browser draws. */
+::selection {
+  background: var(--accent);
+  color: #000;
+}
+:root {
+  accent-color: #c99a00;
+  caret-color: #a16207;
+}
+.dark {
+  accent-color: var(--accent);
+  caret-color: var(--accent);
+  color-scheme: dark;
 }

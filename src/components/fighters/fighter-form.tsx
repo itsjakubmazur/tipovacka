@@ -3,14 +3,14 @@ import { describeHistoryResult } from "@/lib/fighter-history";
 import type { FighterHistoryEntry } from "@/lib/types";
 
 // A draw is neither good nor bad, but it still has to look like one of the
-// row - .glass-pill is built for a wide pill and leaves a 20px circle with
+// row - .mat-pill is built for a wide pill and leaves a 20px circle with
 // almost nothing on it, which in light mode reads as a rendering bug.
 const NEUTRAL =
   "border-black/10 bg-black/[0.06] text-neutral-600 dark:border-white/15 dark:bg-white/10 dark:text-neutral-300";
 
 const OUTCOME_STYLES: Record<string, string> = {
-  win: "glass-green",
-  loss: "glass-danger",
+  win: "mat-green",
+  loss: "mat-danger",
   draw: NEUTRAL,
   no_contest: NEUTRAL,
 };
@@ -35,13 +35,13 @@ export function FighterForm({
 }) {
   if (form.length === 0) return null;
   return (
-    <span className={cn("flex items-center gap-1", className)}>
+    <span className={cn("flex items-center gap-0.5", className)}>
       {form.map((entry) => (
         <span
           key={entry.oktagon_fight_id}
           title={`${entry.event_label}: ${entry.opponent_name} — ${describeHistoryResult(entry)}`}
           className={cn(
-            "flex size-5 items-center justify-center rounded-full border text-[10px] font-bold",
+            "flex size-[22px] items-center justify-center border text-xs font-bold",
             OUTCOME_STYLES[entry.outcome] ?? NEUTRAL
           )}
         >

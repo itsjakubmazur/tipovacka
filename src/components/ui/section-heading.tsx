@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
  * A title inside the first card reads as part of that card; outside, the
  * gap above it becomes the divider between groups of cards, which is the
  * whole job of a section title. Sub-labels within a list (card segments,
- * "Zrušené zápasy") use the smaller uppercase style instead - that's a
+ * "Zrušené zápasy") use the smaller style instead - that's a
  * different level, not an alternative to this one. */
 export function SectionHeading({
   icon,
@@ -18,8 +18,8 @@ export function SectionHeading({
   className?: string;
 }) {
   return (
-    <h2 className={cn("flex items-center gap-2 text-lg font-semibold", className)}>
-      {icon && <span className="text-yellow-600 dark:text-accent">{icon}</span>}
+    <h2 className={cn("display-type flex items-center gap-2 text-2xl leading-tight", className)}>
+      {icon && <span className="text-yellow-700 dark:text-accent">{icon}</span>}
       {children}
     </h2>
   );

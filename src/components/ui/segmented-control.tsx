@@ -20,10 +20,10 @@ export type Segment = {
   prefetch?: boolean;
 };
 
-/** A row of segments with one piece of glass sliding between them.
+/** A row of segments with one block sliding between them.
  *
  * The thumb is a single element that moves rather than a colour swapped onto
- * whichever segment is active: you see the selection travel, and the glass
+ * whichever segment is active: you see the selection travel, and the block
  * catches the page underneath as it goes. It started life inside the fight
  * card's section jumper; everything in the app that is "pick one of these
  * two or three" now shares it instead of re-inventing an active-pill style.
@@ -87,12 +87,12 @@ export function SegmentedControl({
       {thumb && (
         <div
           aria-hidden
-          className="glass-thumb pointer-events-none absolute inset-y-0 overflow-hidden rounded-full transition-[transform,width] duration-300 ease-out motion-reduce:transition-none"
+          className="mat-thumb pointer-events-none absolute inset-y-0 overflow-hidden transition-[transform,width] duration-300 ease-out motion-reduce:transition-none"
           style={{ width: thumb.width, transform: `translateX(${thumb.left}px)` }}
         >
           {fill != null && (
             <div
-              className="h-full rounded-full bg-black/[0.06] transition-[width] duration-150 ease-linear motion-reduce:transition-none dark:bg-white/15"
+              className="h-full rounded-full bg-white/25 transition-[width] duration-150 ease-linear motion-reduce:transition-none dark:bg-black/15"
               style={{ width: `${Math.round(fill * 100)}%` }}
             />
           )}
@@ -112,11 +112,9 @@ export function SegmentedControl({
           title: segment.title,
           className: cn(
             "relative z-10 flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full font-semibold outline-none transition-[color,transform] duration-300 ease-out active:scale-95 focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none",
-            size === "sm" ? "px-3 py-1 text-xs" : "px-3.5 py-1.5 text-sm",
-            // the thumb is light glass, not a black fill - white type on it
-            // would be invisible
-            active
-              ? "text-neutral-900 dark:text-white"
+            size === "sm" ? "min-h-9 px-3 text-sm" : "min-h-11 px-4 text-sm",
+                        active
+              ? "text-white dark:text-black"
               : "text-neutral-600 hover:text-neutral-900 dark:text-neutral-300 dark:hover:text-white"
           ),
           children: segment.label,

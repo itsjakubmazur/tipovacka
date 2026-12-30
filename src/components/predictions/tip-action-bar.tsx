@@ -97,11 +97,11 @@ export function TipActionBar({
         <button
           type="button"
           onClick={goToFotn}
-          className="mb-2.5 flex w-full items-center gap-1.5 rounded-lg glass-accent-soft border px-2.5 py-1.5 text-left text-xs font-medium"
+          className="mb-2.5 flex w-full items-center gap-1.5 rounded-lg mat-accent-soft border px-2.5 py-1.5 text-left text-xs font-medium"
         >
           <Star className="size-3.5 shrink-0 text-yellow-700 dark:text-accent" />
           <span className="flex-1">Ještě ti chybí tip na zápas večera (+2 b.)</span>
-          <ArrowDown className="size-3.5 shrink-0 text-neutral-400" />
+          <ArrowDown className="size-3.5 shrink-0 text-neutral-500 dark:text-neutral-400" />
         </button>
       )}
       <div className="flex items-stretch gap-2">
@@ -109,7 +109,7 @@ export function TipActionBar({
           type="button"
           id="tip-action-bar-cta"
           onClick={goToFights}
-          className="glass-accent flex flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-3 py-2 outline-none transition-transform focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 active:scale-[0.98]"
+          className="mat-accent flex flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-3 py-2 outline-none transition-transform focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 active:scale-[0.98]"
         >
           <span className="flex items-center gap-1.5 text-sm font-bold leading-tight">
             {fightsLeft > 0
@@ -119,7 +119,7 @@ export function TipActionBar({
                 : "Upravit tipy"}
             <ArrowDown className="size-4" strokeWidth={2.6} />
           </span>
-          <span className="text-[10.5px] font-medium leading-tight text-black/60">
+          <span className="text-xs font-medium leading-tight text-black/60">
             {fightsLeft === 0 && fotnMissing ? "poslední tip, +2 body" : "s detaily o zápasnících níže"}
           </span>
         </button>

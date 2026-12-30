@@ -21,13 +21,10 @@ export function ThemeToggle({ className }: { className?: string }) {
   }, []);
 
   // Reserve the same footprint before mount so the header doesn't jump.
-  if (!mounted) return <span className="h-8 w-[104px]" aria-hidden />;
+  if (!mounted) return <span className="size-10" aria-hidden />;
 
   const isDark = resolvedTheme === "dark";
   const next = isDark ? "light" : "dark";
-  // The label names what you'll get, not what you're in - that's the bit an
-  // icon alone can't say.
-  const label = isDark ? "Světlý" : "Tmavý";
   const description = isDark ? "Přepnout na světlý režim" : "Přepnout na tmavý režim";
 
   function toggle() {
@@ -78,12 +75,11 @@ export function ThemeToggle({ className }: { className?: string }) {
       aria-label={description}
       title={description}
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full border border-white/25 px-2.5 py-1 text-xs font-medium transition-colors hover:border-accent/60",
+        "flex size-10 items-center justify-center outline-none transition-colors focus-visible:ring-2 focus-visible:ring-accent",
         className
       )}
     >
-      {isDark ? <Sun className="size-4 shrink-0" /> : <Moon className="size-4 shrink-0" />}
-      {label}
+      {isDark ? <Sun className="size-5" /> : <Moon className="size-5" />}
     </button>
   );
 }

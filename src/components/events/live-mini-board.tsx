@@ -26,29 +26,29 @@ export function LiveMiniBoard({ rows }: { rows: LiveBoardRow[] }) {
       {rows.map((row) => (
         <Fragment key={row.userId}>
           {row.separatorBefore && (
-            <p className="pl-6 text-xs text-neutral-400 dark:text-neutral-500">…</p>
+            <p className="pl-6 text-xs text-neutral-600 dark:text-neutral-400">…</p>
           )}
           <div
             ref={rowRef(row.userId)}
             className={cn(
               "flex items-center justify-between gap-2 rounded-md px-1.5 py-0.5 text-sm",
-              row.isMe && "glass-accent-soft font-semibold"
+              row.isMe && "mat-accent-soft font-semibold"
             )}
           >
             <span className="flex min-w-0 items-center gap-2">
-              <span className="w-4 shrink-0 text-right text-xs tabular-nums text-neutral-500 dark:text-neutral-400">
+              <span className="w-4 shrink-0 text-right text-xs tabular-nums text-neutral-600 dark:text-neutral-400">
                 {row.rank}.
               </span>
               <span className="truncate">{row.nickname}</span>
               {row.isMe && (
-                <span className="shrink-0 text-xs font-normal text-neutral-500 dark:text-neutral-400">
+                <span className="shrink-0 text-xs font-normal text-neutral-600 dark:text-neutral-400">
                   (ty)
                 </span>
               )}
             </span>
             <span className="flex shrink-0 items-baseline gap-2">
               {row.gapToNext > 0 && (
-                <span className="text-[11px] font-normal tabular-nums text-neutral-400 dark:text-neutral-500">
+                <span className="text-xs font-normal tabular-nums text-neutral-600 dark:text-neutral-400">
                   −{row.gapToNext}
                 </span>
               )}

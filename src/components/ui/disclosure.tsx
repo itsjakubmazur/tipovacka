@@ -40,7 +40,7 @@ export function Disclosure({
         {summary}
         <ChevronDown
           className={cn(
-            "size-4 shrink-0 text-neutral-400 transition-transform duration-500 ease-out motion-reduce:transition-none",
+            "size-4 shrink-0 text-neutral-500 dark:text-neutral-400 transition-transform duration-500 ease-out motion-reduce:transition-none",
             open && "rotate-180"
           )}
         />

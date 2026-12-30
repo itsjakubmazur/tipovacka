@@ -2,6 +2,7 @@
 
 import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
+import { createCachedClient } from "@/lib/supabase/cached";
 import { VIEW_MODE_COOKIE } from "@/lib/view-mode";
 
 const REPO = "itsjakubmazur/tipovacka";
@@ -40,7 +41,13 @@ export async function getBroadcastRecipientCount(): Promise<{ devices: number; p
     .single();
   if (!profile?.is_superadmin) return { error: "Nemáš oprávnění." };
 
-  const { data: subs } = await supabase.from("push_subscriptions").select("user_id");
+  // RLS lets everyone read only their own subscriptions, superadmins included,
+  // so counting with the caller's client always answered "just you". The
+  // service role is safe here: the check above has already passed.
+  const { data: subs, error } = await createCachedClient()
+    .from("push_subscriptions")
+    .select("user_id");
+  if (error) return { error: "Počet příjemců se nepodařilo načíst." };
   const devices = subs?.length ?? 0;
   const people = new Set((subs ?? []).map((s) => s.user_id)).size;
   return { devices, people };

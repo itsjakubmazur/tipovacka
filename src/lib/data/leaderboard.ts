@@ -232,3 +232,13 @@ export const getHallOfFameData = unstable_cache(
   ["hall-of-fame"],
   { tags: ["hall-of-fame"], revalidate: SAFETY_NET_SECONDS }
 );
+
+/** The season people mean by "this one": that of the latest gala we tipped.
+ * The calendar year would empty every stat page from New Year until the first
+ * gala of the new season. */
+export async function getPlayedSeason(): Promise<number> {
+  const events = await getLeaderboardEvents();
+  const now = Date.now();
+  const latest = events.find((e) => Date.parse(e.event_date) <= now) ?? events[0];
+  return latest ? new Date(latest.event_date).getUTCFullYear() : new Date().getUTCFullYear();
+}

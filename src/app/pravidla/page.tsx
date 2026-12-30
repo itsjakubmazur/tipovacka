@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { BackLink } from "@/components/ui/back-link";
 import {
   Trophy,
@@ -24,9 +25,9 @@ function Card({
   children: React.ReactNode;
 }) {
   return (
-    <section id={id} className="glass-surface flex flex-col gap-2 rounded-xl border p-4">
-      <h2 className="flex items-center gap-2 text-base font-semibold">
-        <span className="text-yellow-600 dark:text-accent">{icon}</span>
+    <section id={id} className="mat-surface flex flex-col gap-2 rounded-xl border p-4">
+      <h2 className="display-type flex items-center gap-2 text-2xl leading-tight">
+        <span className="text-yellow-700 dark:text-accent">{icon}</span>
         {title}
       </h2>
       <div className="flex flex-col gap-2 text-sm text-neutral-600 dark:text-neutral-300">{children}</div>
@@ -36,7 +37,7 @@ function Card({
 
 function Pts({ n }: { n: number }) {
   return (
-    <span className="inline-flex min-w-6 items-center justify-center rounded-md bg-accent/20 px-1.5 text-xs font-bold text-yellow-700 tabular-nums dark:text-accent">
+    <span className="inline-flex min-w-6 items-center justify-center bg-accent px-1.5 text-sm font-bold text-black tabular-nums">
       +{n}
     </span>
   );
@@ -44,10 +45,10 @@ function Pts({ n }: { n: number }) {
 
 export default function RulesPage() {
   return (
-    <div className="stagger-in mx-auto flex max-w-2xl flex-col gap-4 px-4 py-8">
+    <div className="mx-auto flex max-w-2xl flex-col gap-4 px-4 py-8">
       <div>
         <BackLink href="/events">Zpět na galavečery</BackLink>
-        <h1 className="mt-1 text-2xl font-bold">Jak se hraje</h1>
+        <h1 className="display-type mt-1 text-4xl leading-tight">Jak se hraje</h1>
         <p className="text-sm text-neutral-600 dark:text-neutral-400">
           Tipuješ výsledky zápasů galavečerů OKTAGON a soupeříš s partou o body i o startovné.
           Tady je všechno, co potřebuješ vědět.
@@ -103,7 +104,7 @@ export default function RulesPage() {
         <p className="flex items-start gap-2">
           <Pts n={2} />
           <span>
-            <strong>Fight of the Night</strong> — tipni, který zápas vyhlásí jako nejlepší večera.
+            <strong>Zápas večera</strong> (Fight of the Night): tipni, který vyhlásí jako nejlepší.
           </span>
         </p>
         <p className="flex items-start gap-2">
@@ -118,7 +119,8 @@ export default function RulesPage() {
       <Card icon={<CalendarClock className="size-5" />} title="Uzávěrka">
         <p>
           Tipy jdou zadávat a měnit až do <strong>uzávěrky</strong> — obvykle těsně před startem
-          galavečera. Po zámku už se nedá nic upravit a začíná se bodovat zápas po zápasu, jak přicházejí
+          galavečera. Když zrovna nemáš signál, tip počká v telefonu a odešle se sám, ale musí to
+          stihnout do uzávěrky. Po zámku už se nedá nic upravit a začíná se bodovat zápas po zápasu, jak přicházejí
           výsledky.
         </p>
       </Card>
@@ -133,6 +135,29 @@ export default function RulesPage() {
         </p>
       </Card>
 
+      <Card id="pas" icon={<Trophy className="size-5" />} title="Pás šampiona">
+        <p>
+          Pás je jen jeden. Začíná u vítěze sezóny 2026 a od té doby si ho bere <strong>vítěz každého
+          galavečera</strong>. Když vyhraje jeho držitel, připíše si obhajobu.
+        </p>
+        <p>
+          Držitele poznáš podle pásu u přezdívky. Kdo galavečer vynechá, může o pás přijít taky.
+        </p>
+      </Card>
+
+      <Card id="souboje" icon={<Swords className="size-5" />} title="Souboje jeden na jednoho">
+        <p>
+          Na každý galavečer dostaneš <strong>jednoho soupeře</strong>. Losuje se mezi těmi, kdo tipovali
+          aspoň na jednom z posledních tří galavečerů, a tak, abyste se co nejmíň opakovali.
+        </p>
+        <p>
+          Kdo dá víc bodů, bere do tabulky soubojů <strong>2 body</strong>, za remízu je bod pro oba. Kdo
+          nenatipuje, prohrává. Při lichém počtu hraje jeden proti průměru celé party, stejně jako
+          nováček, který se losu nestihl zúčastnit.
+        </p>
+        <p>Souboje mají vlastní tabulku a do sezónního pořadí se nepočítají.</p>
+      </Card>
+
       <Card icon={<Wallet className="size-5" />} title="Startovné">
         <p>
           U galavečerů se startovným jde o drobný vklad. Kdo skončí v žebříčku toho večera první,
@@ -142,7 +167,7 @@ export default function RulesPage() {
       </Card>
 
       <Card icon={<HelpCircle className="size-5" />} title="Ještě něco nejasného?">
-        <p>Napiš do kecárny u galavečera — někdo z party poradí.</p>
+        <p>Napiš do <Link href="/kecarna" className="font-semibold underline underline-offset-4">kecárny</Link>, někdo z party poradí.</p>
       </Card>
     </div>
   );

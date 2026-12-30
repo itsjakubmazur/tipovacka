@@ -1,7 +1,9 @@
+import { splitName } from "@/lib/fighter-name";
 import Link from "next/link";
-import { Swords, TrendingUp, Target, Flag, Flame } from "lucide-react";
+import { TrendingUp, Target, Flag, Flame } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { LiveMiniBoard } from "@/components/events/live-mini-board";
+import { KeepAwake } from "@/components/events/keep-awake";
 import { WatchingNow } from "@/components/events/watching-now";
 import { METHOD_LABELS } from "@/lib/method-labels";
 import type { Fight, Method, Prediction } from "@/lib/types";
@@ -155,12 +157,13 @@ export async function FightNightLive({
   }
 
   return (
-    <div className="glass-surface flex flex-col gap-3 rounded-xl border p-4">
+    <div className="mat-surface flex flex-col gap-3 rounded-xl border p-4">
       {/* No "Galavečer živě" heading and no graded count here: the status card
           directly above already carries both, and stacked on top of each other
           they read as the page stuttering. This card leads with the thing only
           it knows - which fight is up next. */}
-      <div className="flex justify-end">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <KeepAwake />
         <WatchingNow
           eventId={eventId}
           userId={currentUserId}
@@ -170,20 +173,19 @@ export async function FightNightLive({
       </div>
 
       {nextUp ? (
-        <div className="flex flex-col gap-2 rounded-lg glass-accent-soft border p-3">
+        <div className="flex flex-col gap-2 rounded-lg mat-accent-soft border p-3">
           <a
             href={`#fight-${nextUp.id}`}
-            className="flex items-center gap-2 text-sm hover:underline"
+            className="hover:underline"
           >
-            <Swords className="size-4 shrink-0 text-yellow-600 dark:text-accent" />
-            <span>
-              Na řadě: <strong>{nextUp.fighter_a.name}</strong> vs{" "}
-              <strong>{nextUp.fighter_b.name}</strong>
+            <span className="text-sm">Na řadě</span>
+            <span className="display-type block text-3xl leading-tight text-balance">
+              {splitName(nextUp.fighter_a.name).last} – {splitName(nextUp.fighter_b.name).last}
             </span>
           </a>
 
-          <p className="flex items-center gap-1.5 text-xs text-neutral-600 dark:text-neutral-300">
-            <Target className="size-3.5 shrink-0 text-neutral-400" />
+          <p className="flex items-center gap-1.5 text-sm text-neutral-600 dark:text-neutral-300">
+            <Target className="size-3.5 shrink-0 text-neutral-500 dark:text-neutral-400" />
             {pickedFighter ? (
               <span>
                 Tvůj tip: <strong className="text-black dark:text-white">{pickedFighter}</strong>
@@ -200,7 +202,7 @@ export async function FightNightLive({
             <div className="flex flex-col gap-1">
               <div className="flex h-1.5 overflow-hidden rounded-full bg-black/10 dark:bg-white/10">
                 <span
-                  className="bg-yellow-600 dark:bg-accent"
+                  className="bg-accent"
                   style={{ width: `${(forA / splitTotal) * 100}%` }}
                 />
                 <span
@@ -208,7 +210,7 @@ export async function FightNightLive({
                   style={{ width: `${(forB / splitTotal) * 100}%` }}
                 />
               </div>
-              <p className="flex justify-between text-[11px] text-neutral-500 dark:text-neutral-400">
+              <p className="flex justify-between text-xs text-neutral-600 dark:text-neutral-400">
                 <span className="truncate">
                   {forA}× {nextUp.fighter_a.name}
                 </span>
@@ -221,12 +223,12 @@ export async function FightNightLive({
 
           {pickedFighter && (
             <div className="flex flex-wrap gap-1.5">
-              <span className="glass-accent-soft rounded-full border px-2.5 py-0.5 text-[11px] font-semibold">
+              <span className="mat-accent-soft rounded-full border px-2.5 py-0.5 text-xs font-semibold">
                 Ve hře až {stakeMax} b.
                 {boldOnNext && " (jistotka ×2)"}
               </span>
               {overtakes && (
-                <span className="rounded-full border border-green-600/40 bg-green-600/10 px-2.5 py-0.5 text-[11px] font-semibold text-green-700 dark:text-green-400">
+                <span className="rounded-full border border-green-600/40 bg-green-600/10 px-2.5 py-0.5 text-xs font-semibold text-green-700 dark:text-green-400">
                   Vyjde-li → přeskočíš {overtakes}
                 </span>
               )}
@@ -251,7 +253,7 @@ export async function FightNightLive({
           className={
             endgame.tone === "good"
               ? "flex items-start gap-1.5 text-xs font-medium text-green-700 dark:text-green-400"
-              : "flex items-start gap-1.5 text-xs font-medium text-neutral-500 dark:text-neutral-400"
+              : "flex items-start gap-1.5 text-xs font-medium text-neutral-600 dark:text-neutral-400"
           }
         >
           <Flag className="mt-0.5 size-3.5 shrink-0" />
@@ -260,7 +262,7 @@ export async function FightNightLive({
       )}
 
       <div className="flex flex-col gap-1 border-t border-black/10 pt-3 dark:border-white/10">
-        <p className="flex items-center gap-1.5 text-xs font-medium uppercase text-neutral-500 dark:text-neutral-400">
+        <p className="flex items-center gap-1.5 text-xs font-medium text-neutral-600 dark:text-neutral-400">
           <TrendingUp className="size-3.5" />
           Průběžné pořadí
         </p>

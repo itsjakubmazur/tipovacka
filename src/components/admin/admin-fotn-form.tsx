@@ -53,15 +53,15 @@ export function AdminFotnForm({
   if (fights.length === 0) return null;
 
   return (
-    <form onSubmit={save} className="glass-surface flex flex-wrap items-end gap-3 rounded-xl border p-4">
+    <form onSubmit={save} className="mat-surface flex flex-wrap items-end gap-3 rounded-xl border p-4">
       <div className="flex flex-col gap-1.5">
-        <label className="text-xs font-medium uppercase text-neutral-500 dark:text-neutral-300">
+        <label className="text-xs font-medium text-neutral-600 dark:text-neutral-300">
           Fight of the Night
         </label>
         <select
           value={fightId}
           onChange={(e) => setFightId(e.target.value)}
-          className="h-9 glass-field rounded-md border px-2 text-sm"
+          className="h-9 mat-field rounded-md border px-2 text-sm"
         >
           <option value="">—</option>
           {fights.map((fight) => (

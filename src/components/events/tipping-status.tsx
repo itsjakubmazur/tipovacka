@@ -2,16 +2,11 @@
 
 import { useEffect, useState } from "react";
 import { Badge } from "@/components/ui/badge";
+import { daysWord } from "@/lib/format-date";
 import { cn } from "@/lib/utils";
 
 function pad(n: number): string {
   return String(n).padStart(2, "0");
-}
-
-function daysWord(n: number): string {
-  if (n === 1) return "den";
-  if (n >= 2 && n <= 4) return "dny";
-  return "dní";
 }
 
 /** Badge + live countdown for a gala whose tipping is still open.
@@ -25,11 +20,9 @@ function daysWord(n: number): string {
  * computes at hydration (React error #418). */
 export function TippingStatus({
   lockAtIso,
-  onImage,
   children,
 }: {
   lockAtIso: string;
-  onImage: boolean;
   /** Rendered directly under the status badge, above the countdown - the
    * column is justify-between, so anything belonging *with* the badge has
    * to sit inside its group rather than as a third child. */
@@ -81,50 +74,25 @@ export function TippingStatus({
   }
 
   return (
-    <div className="relative z-10 flex shrink-0 flex-col items-end justify-between gap-2 self-stretch">
-      <div className="flex flex-col items-end gap-1.5">
+    <div className="flex shrink-0 flex-col items-end justify-between gap-2 lg:items-start">
+      <div className="flex flex-col items-end gap-1.5 lg:items-start">
         <Badge variant={locked ? "secondary" : "accent"}>{locked ? "Uzamčeno" : "Otevřeno"}</Badge>
         {children}
       </div>
 
       {showCountdown && (
-        <div className="flex gap-1 min-[420px]:gap-1.5">
+        <div className="flex gap-2.5">
           {units.map((u) => (
-            <div
-              key={u.label}
-              className={cn(
-                "min-w-[34px] rounded-md border px-[3px] py-[5px] text-center min-[420px]:min-w-[42px] min-[420px]:rounded-lg min-[420px]:px-1 min-[420px]:py-1.5",
-                onImage
-                  ? urgent
-                    ? "border-red-400/35 bg-red-950/50 backdrop-blur-sm"
-                    : "border-white/20 bg-black/45 backdrop-blur-sm"
-                  : urgent
-                    ? "border-red-600/30 bg-red-600/[0.07]"
-                    : "border-black/10 bg-black/[0.03] dark:border-white/10 dark:bg-white/[0.05]"
-              )}
-            >
+            <div key={u.label} className="min-w-8 text-center">
               <div
                 className={cn(
-                  "text-[15px] font-bold leading-none tabular-nums min-[420px]:text-lg",
-                  urgent
-                    ? onImage
-                      ? "text-red-400"
-                      : "text-red-600 dark:text-red-400"
-                    : onImage
-                      ? "text-accent"
-                      : "text-yellow-600 dark:text-accent"
+                  "display-type text-2xl leading-none tabular-nums lg:text-4xl",
+                  urgent ? "text-red-600 dark:text-red-400" : "text-yellow-700 dark:text-accent"
                 )}
               >
                 {u.value}
               </div>
-              <div
-                className={cn(
-                  "mt-[3px] text-[8px] uppercase tracking-wide min-[420px]:mt-1 min-[420px]:text-[9px]",
-                  onImage ? "text-white/60" : "text-neutral-500 dark:text-neutral-400"
-                )}
-              >
-                {u.label}
-              </div>
+              <div className="mt-1 text-xs text-neutral-600 dark:text-neutral-400">{u.label}</div>
             </div>
           ))}
         </div>

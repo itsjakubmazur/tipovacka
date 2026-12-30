@@ -56,8 +56,8 @@ export function WatchingNow({
   const others = watchers.filter((n) => n !== nickname);
 
   return (
-    <span className="flex items-center gap-1.5 text-xs text-neutral-500 dark:text-neutral-400">
-      <Eye className="size-3.5 shrink-0 text-yellow-600 dark:text-accent" />
+    <span className="flex items-center gap-1.5 text-xs text-neutral-600 dark:text-neutral-400">
+      <Eye className="size-3.5 shrink-0 text-yellow-700 dark:text-accent" />
       <span className="truncate">
         <strong className="text-black dark:text-white">{watchers.length}</strong>{" "}
         {watchersWord(watchers.length)}

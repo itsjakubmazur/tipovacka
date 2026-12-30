@@ -9,10 +9,10 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "glass-chrome border border-white/10 text-white",
-        accent: "glass-accent font-semibold",
+        default: "mat-chrome border border-white/10 text-white",
+        accent: "mat-accent font-semibold",
         destructive: "bg-red-600 text-white hover:bg-red-700",
-        outline: "glass-field border hover:border-neutral-400 dark:hover:border-neutral-500",
+        outline: "mat-field border hover:border-neutral-400 dark:hover:border-neutral-500",
         ghost: "hover:bg-black/[0.05] dark:hover:bg-white/10",
         link: "text-black dark:text-white underline-offset-4 hover:underline",
       },

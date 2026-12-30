@@ -101,7 +101,7 @@ export default async function AdminPage() {
 
   return (
     <div className="flex flex-col gap-8 px-4 py-8">
-      <h1 className="text-xl font-bold lg:text-3xl">Admin</h1>
+      <h1 className="display-type text-5xl leading-tight">Admin</h1>
 
       {/* From lg the admin splits into the two things it actually is: the wide
           column is the working list (galas, users) and the rail holds the
@@ -109,7 +109,7 @@ export default async function AdminPage() {
           it all just stacks. */}
       <div className="flex flex-col gap-8 lg:grid lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:gap-8">
         <aside className="contents lg:col-start-2 lg:row-start-1 lg:block">
-          <div className="stagger-in flex flex-col gap-6 lg:sticky lg:top-20">
+          <div className="flex flex-col gap-6 lg:sticky lg:top-20">
             {isSuperadmin && <ViewModeToggle initialMode={viewMode} />}
 
             {isSuperadmin && <InviteCodeCard />}
@@ -129,14 +129,14 @@ export default async function AdminPage() {
               <Section title="Poslat upozornění" className="gap-3">
                 <BroadcastPushForm />
                 {sentBroadcasts && sentBroadcasts.length > 0 && (
-                  <div className="glass-surface flex flex-col gap-2 rounded-xl border p-3">
-                    <p className="text-xs font-medium uppercase tracking-wide text-neutral-500 dark:text-neutral-400">
+                  <div className="mat-surface flex flex-col gap-2 rounded-xl border p-3">
+                    <p className="text-xs font-medium text-neutral-600 dark:text-neutral-400">
                       Naposled odeslané
                     </p>
                     {sentBroadcasts.map((b) => (
                       <div key={b.sent_at} className="flex flex-col">
                         <span className="truncate text-xs font-medium">{b.title}</span>
-                        <span className="text-[11px] text-neutral-500 dark:text-neutral-400">
+                        <span className="text-xs text-neutral-600 dark:text-neutral-400">
                           {new Date(b.sent_at).toLocaleString("cs-CZ", {
                             day: "numeric",
                             month: "numeric",
@@ -155,19 +155,19 @@ export default async function AdminPage() {
           </div>
         </aside>
 
-        <div className="stagger-in flex flex-col gap-8 lg:col-start-1 lg:row-start-1 lg:min-w-0">
+        <div className="flex flex-col gap-8 lg:col-start-1 lg:row-start-1 lg:min-w-0">
           <Section title="Galavečery" className="gap-3">
             <div className="flex flex-col gap-2">
               {events?.map((event) => (
                 <Link
                   key={event.id}
                   href={`/admin/events/${event.id}`}
-                  className="glass-surface glass-surface-interactive flex items-center justify-between rounded-xl border p-3"
+                  className="mat-surface mat-surface-interactive flex items-center justify-between rounded-xl border p-3"
                 >
                   <span className="font-medium">
                     {event.number ? `OKTAGON ${event.number}` : event.name}
                   </span>
-                  <span className="text-sm text-neutral-500 dark:text-neutral-300">
+                  <span className="text-sm text-neutral-600 dark:text-neutral-300">
                     {STATUS_LABELS[event.status] ?? event.status}
                   </span>
                 </Link>
@@ -181,7 +181,7 @@ export default async function AdminPage() {
               {profilesError && (
                 <p className="text-sm text-red-600">Chyba při načítání uživatelů: {profilesError.message}</p>
               )}
-              <p className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-neutral-500 dark:text-neutral-400">
+              <p className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-neutral-600 dark:text-neutral-400">
                 <Smartphone className="size-3.5" /> = spustil nainstalovanou appku (PWA) ·
                 <Bell className="size-3.5" /> = má zapnutá push upozornění na daném zařízení
               </p>
@@ -191,21 +191,21 @@ export default async function AdminPage() {
                   return (
                     <div
                       key={p.id}
-                      className="glass-surface flex items-center justify-between gap-2 rounded-xl border p-3"
+                      className="mat-surface flex items-center justify-between gap-2 rounded-xl border p-3"
                     >
                       <span className="flex min-w-0 flex-col">
                         <span>
                           {p.nickname ?? "Bez přezdívky"}
-                          {p.is_admin && <span className="ml-2 text-xs font-semibold text-yellow-600 dark:text-accent">ADMIN</span>}
+                          {p.is_admin && <span className="ml-2 text-xs font-semibold text-yellow-700 dark:text-accent">ADMIN</span>}
                         </span>
-                        <span className="truncate text-xs text-neutral-500 dark:text-neutral-400">{p.email}</span>
+                        <span className="truncate text-xs text-neutral-600 dark:text-neutral-400">{p.email}</span>
                         <span className="mt-1 flex flex-wrap gap-1.5">
                           {p.standalone_seen_at ? (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-green-600/15 px-2 py-0.5 text-[11px] font-medium text-green-700 dark:text-green-400">
+                            <span className="inline-flex items-center gap-1 rounded-full bg-green-600/15 px-2 py-0.5 text-xs font-medium text-green-700 dark:text-green-400">
                               <Smartphone className="size-3" /> PWA · {formatSeen(p.standalone_seen_at)}
                             </span>
                           ) : (
-                            <span className="rounded-full bg-neutral-500/10 px-2 py-0.5 text-[11px] font-medium text-neutral-500 dark:text-neutral-400">
+                            <span className="rounded-full bg-neutral-500/10 px-2 py-0.5 text-xs font-medium text-neutral-600 dark:text-neutral-400">
                               bez instalace
                             </span>
                           )}
@@ -213,13 +213,13 @@ export default async function AdminPage() {
                             platforms.map((platform, i) => (
                               <span
                                 key={`${platform}-${i}`}
-                                className="inline-flex items-center gap-1 rounded-full bg-accent/15 px-2 py-0.5 text-[11px] font-medium text-yellow-700 dark:text-accent"
+                                className="inline-flex items-center gap-1 rounded-full bg-accent/15 px-2 py-0.5 text-xs font-medium text-yellow-700 dark:text-accent"
                               >
                                 <Bell className="size-3" /> {platform}
                               </span>
                             ))
                           ) : (
-                            <span className="rounded-full bg-neutral-500/10 px-2 py-0.5 text-[11px] font-medium text-neutral-500 dark:text-neutral-400">
+                            <span className="rounded-full bg-neutral-500/10 px-2 py-0.5 text-xs font-medium text-neutral-600 dark:text-neutral-400">
                               bez notifikací
                             </span>
                           )}

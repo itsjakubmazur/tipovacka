@@ -58,7 +58,7 @@ export function JumpToUntipped({
       onClick={() =>
         document.getElementById(`fight-${firstUntipped}`)?.scrollIntoView({ behavior: "smooth", block: "start" })
       }
-      className="glass-accent fixed bottom-24 right-4 z-30 flex items-center gap-2 rounded-full border px-4 py-2.5 text-sm font-semibold outline-none transition-transform focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 active:scale-95 md:bottom-6"
+      className="mat-accent fixed bottom-24 right-4 z-30 flex items-center gap-2 rounded-full border px-4 py-2.5 text-sm font-semibold outline-none transition-transform focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 active:scale-95 md:bottom-6"
     >
       <ArrowDown className="size-4" />
       Netipnuto: {untipped.size}

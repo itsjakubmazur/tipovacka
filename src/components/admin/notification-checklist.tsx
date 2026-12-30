@@ -60,8 +60,8 @@ function StatusRow({ row }: { row: Row }) {
     : row.notApplicable
       ? {
           icon: <Minus className="size-3.5" />,
-          tone: "bg-neutral-500/10 text-neutral-500 dark:text-neutral-400",
-          text: "text-neutral-500 dark:text-neutral-400",
+          tone: "bg-neutral-500/10 text-neutral-600 dark:text-neutral-400",
+          text: "text-neutral-600 dark:text-neutral-400",
           note: row.notApplicable,
         }
       : overdue
@@ -75,8 +75,8 @@ function StatusRow({ row }: { row: Row }) {
           }
         : {
             icon: <Clock className="size-3.5" />,
-            tone: "bg-neutral-500/10 text-neutral-500 dark:text-neutral-400",
-            text: "text-neutral-500 dark:text-neutral-400",
+            tone: "bg-neutral-500/10 text-neutral-600 dark:text-neutral-400",
+            text: "text-neutral-600 dark:text-neutral-400",
             note: row.dueAt ? `Čeká · plánováno ${fmt(row.dueAt)}` : "Čeká",
           };
 
@@ -87,8 +87,8 @@ function StatusRow({ row }: { row: Row }) {
       </span>
       <span className="flex min-w-0 flex-col">
         <span className="text-sm font-medium">{row.label}</span>
-        <span className="text-xs text-neutral-500 dark:text-neutral-400">{row.detail}</span>
-        <span className={cn("text-xs", row.note ? "text-neutral-500 dark:text-neutral-400" : state.text)}>
+        <span className="text-xs text-neutral-600 dark:text-neutral-400">{row.detail}</span>
+        <span className={cn("text-xs", row.note ? "text-neutral-600 dark:text-neutral-400" : state.text)}>
           {row.note ?? state.note}
         </span>
       </span>
@@ -98,7 +98,7 @@ function StatusRow({ row }: { row: Row }) {
 
 function List({ rows }: { rows: Row[] }) {
   return (
-    <ul className="glass-surface flex flex-col gap-3 rounded-xl border p-3">
+    <ul className="mat-surface flex flex-col gap-3 rounded-xl border p-3">
       {rows.map((row) => (
         <StatusRow key={row.key} row={row} />
       ))}
@@ -245,7 +245,7 @@ export function NotificationChecklist({
     {
       key: "comments",
       label: "Nové zprávy v kecárně",
-      detail: "Všem kromě autorů · sloučené za každý tik cronu",
+      detail: "Všem kromě autora, i témata od appky, sloučené za každý tik cronu",
       done: count("comments") > 0,
       note: count("comments") === 0 ? "Zatím neodesláno" : `Odesláno ${count("comments")}×`,
     },
@@ -279,14 +279,14 @@ export function NotificationChecklist({
     <Section title="Notifikace" icon={<Megaphone className="size-4" />} className="gap-3">
       <List rows={broadcasts} />
 
-      <p className="text-xs font-medium uppercase tracking-wide text-neutral-500 dark:text-neutral-400">
+      <p className="text-xs font-medium text-neutral-600 dark:text-neutral-400">
         Nehromadné
       </p>
       <List rows={personal} />
 
       {log.length > 0 && (
         <Disclosure
-          className="glass-surface rounded-xl border"
+          className="mat-surface rounded-xl border"
           summaryClassName="p-3 text-sm font-semibold"
           summary={`Co přesně odešlo (${log.length})`}
         >
@@ -294,7 +294,7 @@ export function NotificationChecklist({
             {log.map((entry, i) => (
               <li key={`${entry.kind}-${entry.sent_at}-${i}`} className="flex flex-col">
                 <span className="truncate text-xs font-medium">{entry.title}</span>
-                <span className="text-[11px] text-neutral-500 dark:text-neutral-400">
+                <span className="text-xs text-neutral-600 dark:text-neutral-400">
                   {fmt(entry.sent_at)} · {entry.recipients} lidem
                 </span>
               </li>
@@ -303,7 +303,7 @@ export function NotificationChecklist({
         </Disclosure>
       )}
 
-      <p className="text-xs text-neutral-500 dark:text-neutral-400">
+      <p className="text-xs text-neutral-600 dark:text-neutral-400">
         Odeslání se zapisuje do push logu — u galavečerů z doby před jeho zavedením se opírá jen o
         značky na eventu, takže tam počty chybí. Jednorázový vlastní text pošleš přes „Poslat
         upozornění“ v přehledu adminu.

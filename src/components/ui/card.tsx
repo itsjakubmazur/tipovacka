@@ -7,7 +7,7 @@ function Card({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="card"
       className={cn(
-        "glass-surface rounded-xl border text-black dark:text-white",
+        "mat-surface rounded-xl border text-black dark:text-white",
         className
       )}
       {...props}
@@ -39,7 +39,7 @@ function CardDescription({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="card-description"
-      className={cn("text-sm text-neutral-500 dark:text-neutral-300", className)}
+      className={cn("text-sm text-neutral-600 dark:text-neutral-300", className)}
       {...props}
     />
   );

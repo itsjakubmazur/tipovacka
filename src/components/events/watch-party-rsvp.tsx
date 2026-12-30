@@ -47,7 +47,7 @@ function StepperButton({
       aria-label={label}
       disabled={disabled}
       onClick={onClick}
-      className="glass-field flex size-7 items-center justify-center rounded-full border outline-none transition-transform duration-200 ease-out active:scale-90 focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-40 motion-reduce:transition-none"
+      className="mat-field flex size-7 items-center justify-center rounded-full border outline-none transition-transform duration-200 ease-out active:scale-90 focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-40 motion-reduce:transition-none"
     >
       {children}
     </button>
@@ -158,10 +158,10 @@ export function WatchPartyRsvp({
   const guests = mine?.plusOnes ?? 0;
 
   return (
-    <div className="flex flex-col gap-2.5 rounded-xl glass-surface border p-3.5">
+    <div className="flex flex-col gap-2.5 rounded-xl mat-surface border p-3.5">
       <div>
         <p className="flex items-center gap-1.5 text-sm font-semibold">
-          <Beer className="size-4 text-yellow-600 dark:text-accent" />
+          <Beer className="size-4 text-yellow-700 dark:text-accent" />
           Sledovačka
         </p>
         <p className="text-sm text-neutral-600 dark:text-neutral-400">

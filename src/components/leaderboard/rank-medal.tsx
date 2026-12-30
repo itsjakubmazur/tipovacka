@@ -1,26 +1,16 @@
-import { Medal } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-// gold / silver / bronze, in the same lucide stroke style as the nav icons
-const MEDAL_COLORS = [
-  "text-yellow-600 dark:text-accent",
-  "text-neutral-400 dark:text-neutral-300",
-  "text-amber-700 dark:text-amber-600",
-];
+/** Rank on a board: a number big enough to be the ornament itself. The top
+ * three carry their metal. */
+const METAL = ["text-yellow-700 dark:text-accent", "text-neutral-500 dark:text-neutral-300", "text-amber-800 dark:text-amber-500"];
 
-/** Rank indicator for leaderboard rows: medal icon for the podium,
- * plain number for everyone else. */
 export function RankMedal({ rank }: { rank: number }) {
-  if (rank >= 1 && rank <= 3) {
-    return (
-      <span className="flex w-6 shrink-0 justify-center" aria-label={`${rank}. místo`}>
-        <Medal className={cn("size-5", MEDAL_COLORS[rank - 1])} strokeWidth={2.25} aria-hidden="true" />
-      </span>
-    );
-  }
   return (
-    <span className="w-6 shrink-0 text-center text-sm font-bold text-neutral-500 dark:text-neutral-300">
-      {rank}.
+    <span
+      aria-label={`${rank}. místo`}
+      className={cn("display-type w-7 shrink-0 text-center text-2xl leading-none tabular-nums", METAL[rank - 1] ?? "text-foreground")}
+    >
+      {rank}
     </span>
   );
 }

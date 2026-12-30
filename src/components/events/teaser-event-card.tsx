@@ -3,14 +3,13 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { CalendarClock, Lock } from "lucide-react";
+import { daysWord, longDateTime, shortDay } from "@/lib/format-date";
 import { cn } from "@/lib/utils";
 
-/** A dimmed, locked "coming soon" card for the next gala, shown to
- * tippers ~10 days before it starts — before its card opens for tipping
- * (3 days before, 9:00 Prague). Not a link: there's nothing to open
- * yet. A live countdown ticks down to the moment tipping opens, which
- * is the same instant the card flips to a normal, tappable event. */
+/** The next gala before its card opens for tipping (3 days before, 9:00
+ * Prague), with the clock running down to that moment. Not a link: there is
+ * nothing to open yet. As `lead` it heads the page, which between galas is the
+ * one thing worth coming for. */
 export function TeaserEventCard({
   title,
   subtitle,
@@ -19,6 +18,8 @@ export function TeaserEventCard({
   openAtIso,
   imageUrl,
   href,
+  lead = false,
+  children,
 }: {
   title: string;
   subtitle?: string | null;
@@ -29,6 +30,9 @@ export function TeaserEventCard({
   /** Admins browsing in admin view get the same card everyone else sees, but
    * tappable - they can already open a draft's detail. */
   href?: string;
+  lead?: boolean;
+  /** what is already known about the night - the drawn duel */
+  children?: React.ReactNode;
 }) {
   const target = new Date(openAtIso).getTime();
   // Deliberately null on the first render. A countdown computed during SSR is
@@ -49,85 +53,59 @@ export function TeaserEventCard({
   const hours = totalSec === null ? null : Math.floor((totalSec % 86400) / 3600);
   const minutes = totalSec === null ? null : Math.floor((totalSec % 3600) / 60);
   const units = [
-    { value: days, label: days === 1 ? "den" : "dní" },
+    { value: days, label: daysWord(days ?? 0) },
     { value: hours, label: "hod" },
     { value: minutes, label: "min" },
   ];
 
-  const opensLabel = new Date(openAtIso)
-    .toLocaleDateString("cs-CZ", {
-      weekday: "short",
-      day: "numeric",
-      month: "numeric",
-      timeZone: "Europe/Prague",
-    })
-    .replace(",", "");
-
-  // The dashed outline is the card's signature, so it has to read in both
-  // themes. Light mode can't use the accent: the page sits at #f1f1f2 under a
-  // 34% yellow glow, so #ffd400 lands on near-identical hue *and* lightness
-  // and vanishes. Same fix the app uses elsewhere - a darker gold for light,
-  // the raw accent for dark (cf. text-yellow-600 dark:text-accent).
   const shell = cn(
-    "relative flex min-h-[168px] flex-col justify-between overflow-hidden rounded-xl border border-dashed border-yellow-600/70 bg-gradient-to-br from-accent/[0.06] to-white/[0.02] p-4 dark:border-accent/35",
-    href && "transition-colors hover:border-yellow-700 dark:hover:border-accent/70"
+    "mat-surface flex overflow-hidden rounded-xl border",
+    lead ? "flex-col lg:col-span-3 lg:grid lg:grid-cols-[1.7fr_1fr]" : "min-h-28 lg:flex-col",
+    href && "mat-surface-interactive outline-none focus-visible:ring-2 focus-visible:ring-accent"
   );
   const content = (
     <>
       {imageUrl && (
-        <>
-          <Image src={imageUrl} alt="" fill className="object-cover opacity-40 blur-[2px] grayscale" />
-          <div className="absolute inset-0 bg-background/70" />
-        </>
+        <div className={cn("relative shrink-0", lead ? "aspect-[16/9] w-full" : "w-32 lg:aspect-[16/9] lg:w-full")}>
+          <Image
+            src={imageUrl}
+            alt=""
+            fill
+            priority={lead}
+            sizes={lead ? "(min-width: 1024px) 720px, 100vw" : "(min-width: 1024px) 380px, 128px"}
+            className="object-cover"
+          />
+        </div>
       )}
 
-      <div className="relative z-10 flex items-start justify-between">
+      <div className={cn("flex min-w-0 flex-1 flex-col justify-center gap-4 p-4", lead && "lg:p-6", lead && !imageUrl && "lg:col-span-2")}>
         <div>
-          <p className="font-semibold text-black dark:text-white">{title}</p>
-          {subtitle && <p className="text-sm font-medium text-yellow-600 dark:text-accent">{subtitle}</p>}
-          {location && <p className="text-sm text-neutral-500 dark:text-neutral-400">{location}</p>}
-          <p className="text-sm text-neutral-400 dark:text-neutral-500">
-            {new Date(eventDateIso).toLocaleString("cs-CZ", {
-              dateStyle: "long",
-              timeStyle: "short",
-              timeZone: "Europe/Prague",
-            })}
-          </p>
+          <h2 className={cn("display-type leading-tight", lead ? "text-4xl lg:text-5xl" : "text-xl lg:text-2xl")}>{title}</h2>
+          {subtitle && <p className="text-sm font-medium text-yellow-700 dark:text-accent">{subtitle}</p>}
+          <p className="mt-0.5 text-sm text-neutral-600 dark:text-neutral-300">{longDateTime(eventDateIso)}</p>
+          {location && <p className="text-sm text-neutral-600 dark:text-neutral-400">{location}</p>}
         </div>
-        <span className="glass-pill inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium text-neutral-500 dark:text-neutral-300">
-          <Lock className="size-3" />
-          Brzy
-        </span>
-      </div>
 
-      <div className="relative z-10 mt-4 flex items-center justify-between gap-3 border-t border-black/10 pt-3 dark:border-white/10">
-        <p className="flex items-center gap-2 text-xs text-neutral-500 dark:text-neutral-400">
-          <CalendarClock className="size-4 shrink-0 text-yellow-600 dark:text-accent" />
-          <span>
-            Tipování se otevře
-            <br />
-            <span className="font-semibold text-black dark:text-white">{opensLabel} v 9:00</span>
-          </span>
+        {lead && (
+          <div className="grid max-w-sm grid-cols-4 gap-2">
+            {units.map((u, i) => (
+              <div key={i} className="overflow-hidden text-center">
+                {/* keyed by the value so only the unit that changed rolls over */}
+                <div
+                  key={u.value ?? "-"}
+                  className="animate-digit-roll display-type text-5xl leading-none tabular-nums text-yellow-700 dark:text-accent"
+                >
+                  {u.value ?? "–"}
+                </div>
+                <div className="mt-1 text-xs text-neutral-600 dark:text-neutral-400">{u.label}</div>
+              </div>
+            ))}
+          </div>
+        )}
+        <p className="text-sm text-neutral-600 dark:text-neutral-300">
+          Tipování se otevře <strong className="text-black dark:text-white">{shortDay(openAtIso)} v 9:00</strong>
         </p>
-        <div className="flex shrink-0 gap-1.5">
-          {units.map((u, i) => (
-            <div
-              key={i}
-              className="min-w-[42px] overflow-hidden rounded-lg border border-black/10 bg-black/[0.03] px-1 py-1.5 text-center dark:border-white/10 dark:bg-white/[0.05]"
-            >
-              {/* keyed by the value so only the unit that changed rolls over */}
-              <div
-                key={u.value ?? "-"}
-                className="animate-digit-roll text-lg font-bold leading-none tabular-nums text-yellow-600 dark:text-accent"
-              >
-                {u.value ?? "–"}
-              </div>
-              <div className="mt-1 text-[9px] uppercase tracking-wide text-neutral-500 dark:text-neutral-400">
-                {u.label}
-              </div>
-            </div>
-          ))}
-        </div>
+        {children}
       </div>
     </>
   );

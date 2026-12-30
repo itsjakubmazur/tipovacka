@@ -144,7 +144,7 @@ export function LoginForm({ initialMode = "login" }: { initialMode?: "login" | "
 
   return (
     <form onSubmit={handleSubmit} className="flex w-full max-w-sm flex-col gap-4">
-      <div className="glass-floating rounded-full p-1">
+      <div className="mat-surface p-1">
         <SegmentedControl
           value={mode}
           onChange={(key) => setMode(key as "login" | "register")}

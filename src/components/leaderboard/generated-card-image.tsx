@@ -22,7 +22,7 @@ export function GeneratedCardImage({
   return (
     <div
       className={cn(
-        "glass-surface relative w-full overflow-hidden rounded-xl border",
+        "mat-surface relative w-full overflow-hidden rounded-xl border",
         aspect
       )}
     >
@@ -34,7 +34,7 @@ export function GeneratedCardImage({
           <span className="brand-loader whitespace-nowrap text-xl font-bold tracking-tight">
             OKTAGON GARÁŽ
           </span>
-          <span className="text-[10px] font-semibold uppercase tracking-[0.3em] text-neutral-500">
+          <span className="text-xs font-semibold tracking-[0.3em] text-neutral-500">
             Generuji grafiku…
           </span>
         </div>
