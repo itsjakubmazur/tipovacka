@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type ReactNode, type RefObject } from "react";
+import { flushSync } from "react-dom";
 import { suggestMentions, type Member } from "@/lib/mentions";
 
 const MAX_LENGTH = 500;
@@ -33,12 +34,14 @@ export function ChatComposer({
     if (!suggestion) return;
     const start = `${body.slice(0, suggestion.from)}@${member.nickname} `;
     const next = (start + body.slice(caret).trimStart()).slice(0, MAX_LENGTH);
-    setBody(next);
-    setCaret(start.length);
-    requestAnimationFrame(() => {
-      inputRef.current?.focus();
-      inputRef.current?.setSelectionRange(start.length, start.length);
+    // Into the page right now, not on the next frame: by then the next letters
+    // may be typed, and moving the caret back would shuffle them.
+    flushSync(() => {
+      setBody(next);
+      setCaret(start.length);
     });
+    inputRef.current?.focus();
+    inputRef.current?.setSelectionRange(start.length, start.length);
   }
 
   async function submit(event: React.FormEvent) {

@@ -20,6 +20,8 @@ test("a message with a mention lands in the shared kecárna", async ({ page, con
   await offer.click();
   await expect(composer(page)).toHaveValue(`hele @${nickname} `);
   await composer(page).pressSequentially("tipuješ?");
+  // typing straight on must not shuffle the letters
+  await expect(composer(page)).toHaveValue(`hele @${nickname} tipuješ?`);
   await page.getByRole("button", { name: "Odeslat" }).click();
 
   await expect(thread(page).getByText("tipuješ?")).toBeVisible();
