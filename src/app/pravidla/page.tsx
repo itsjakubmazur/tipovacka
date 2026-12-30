@@ -137,7 +137,10 @@ export default function RulesPage() {
 
       <Card id="pas" icon={<Trophy className="size-5" />} title="Pás šampiona">
         <p>
-          Pás je jen jeden. Začíná u vítěze sezóny 2026 a od té doby si ho bere <strong>vítěz každého
+          Pásy jsou dva. <strong>Skutečný pás</strong> dostane šampion celé sezóny.
+        </p>
+        <p>
+          <strong>Virtuální pás</strong> v appce začíná u vítěze sezóny 2026 a od té doby si ho bere <strong>vítěz každého
           galavečera</strong>. Když vyhraje jeho držitel, připíše si obhajobu.
         </p>
         <p>
