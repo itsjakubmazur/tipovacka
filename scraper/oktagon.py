@@ -313,6 +313,29 @@ def _strip_html(text: str | None) -> str | None:
     return text or None
 
 
+def _fight_preview(description: dict | None) -> str | None:
+    """A fight's write-up as plain text, paragraphs kept (blank line between).
+
+    Czech only, unlike _localized: a German preview is worse than none. Some
+    fights carry nothing but an empty heading or an embedded video - those
+    come out as None too. Inline tags vanish rather than turn into a space,
+    or "<strong>LENGÁL</strong>." would read "LENGÁL ."."""
+    text = (description or {}).get("cs")
+    if not isinstance(text, str):
+        return None
+    text = re.sub(r"</(?:p|div|h\d|li)>|<br\s*/?>", "\n", text)
+    text = html.unescape(re.sub(r"<[^>]+>", "", text))
+    paragraphs = [re.sub(r"\s+", " ", line).strip() for line in text.split("\n")]
+    return "\n\n".join(p for p in paragraphs if p) or None
+
+
+def _weigh_in(value: object) -> float | None:
+    """What the scale said, or None for anything that isn't a human weight."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    return value if 40 <= value <= 250 else None
+
+
 def _rank_change(fighter: dict) -> int | None:
     """How many spots a fighter moved since the last ranking update -
     checked on the official ranking entry first, falling back to the
@@ -469,6 +492,9 @@ def normalize_fight(fight: dict, index: int, total: int, card_segment: str) -> d
         # Starý zápas má prázdné `metadata` a statistiky se u něj hledají
         # právě přes tohle - viz ESPORTS_EXPORT_URL.
         "oktagon_legacy_id": fight.get("legacyId"),
+        "preview": _fight_preview(fight.get("description")),
+        "weigh_in_a_kg": _weigh_in(fight.get("fighter1WeightKg")),
+        "weigh_in_b_kg": _weigh_in(fight.get("fighter2WeightKg")),
     }
 
 
@@ -825,6 +851,20 @@ def fetch_fightcard(oktagon_event_id: int) -> list[dict]:
     return [
         normalize_fight(fight, i, total, segment) for i, (fight, segment) in enumerate(raw_fights)
     ]
+
+
+# Written by every path that reads a card. Display only, never scored.
+FIGHT_INFO_COLUMNS = ("preview", "weigh_in_a_kg", "weigh_in_b_kg")
+
+
+def fight_info_patch(from_api: dict, db_fight: dict) -> dict:
+    """The fight info OKTAGON has and we don't (or have differently). Never
+    clears anything: a value missing from the feed is a gap, not news."""
+    return {
+        column: from_api[column]
+        for column in FIGHT_INFO_COLUMNS
+        if from_api.get(column) is not None and db_fight.get(column) != from_api[column]
+    }
 
 
 def _fetch_build_id() -> str:

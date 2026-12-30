@@ -1,0 +1,33 @@
+name: Backfill fight info
+
+# Doplní popisy zápasů a navážené váhy ke všem odehraným galavečerům včetně
+# archivu. Zapisuje jen tyhle tři sloupce, výsledků ani bodů se nedotýká.
+# Dá se pustit opakovaně.
+on:
+  workflow_dispatch: {}
+
+concurrency:
+  group: backfill-fight-info
+  cancel-in-progress: false
+
+jobs:
+  backfill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        working-directory: scraper
+        run: pip install -r requirements.txt
+
+      - name: Backfill
+        working-directory: scraper
+        run: python backfill_fight_info.py

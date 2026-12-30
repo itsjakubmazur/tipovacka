@@ -57,6 +57,9 @@ def _fight(is_title_fight):
         "card_segment": "main_card",
         "oktagon_esports_id": 4242,
         "oktagon_legacy_id": None,
+        "preview": None,
+        "weigh_in_a_kg": None,
+        "weigh_in_b_kg": None,
     }
 
 

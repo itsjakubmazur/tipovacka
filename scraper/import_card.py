@@ -13,7 +13,14 @@ resolved (cached onto oktagon_event_id after the first successful run).
 import argparse
 import sys
 
-from oktagon import BettingFormatError, fetch_betting_odds, fetch_fightcard, import_image, resolve_event_id
+from oktagon import (
+    FIGHT_INFO_COLUMNS,
+    BettingFormatError,
+    fetch_betting_odds,
+    fetch_fightcard,
+    import_image,
+    resolve_event_id,
+)
 from run_logger import log_run
 from supabase_client import SupabaseClient
 
@@ -207,6 +214,7 @@ def import_card(event_id: str) -> tuple[int, int]:
                 "card_segment": fight["card_segment"],
                 "oktagon_esports_id": fight["oktagon_esports_id"],
                 "oktagon_legacy_id": fight["oktagon_legacy_id"],
+                **{column: fight[column] for column in FIGHT_INFO_COLUMNS},
             }
             # a fight we cancelled earlier is back on OKTAGON's card
             # (temporary API hiccup or a reversed cancellation) - revive it
@@ -240,6 +248,7 @@ def import_card(event_id: str) -> tuple[int, int]:
                 "card_segment": fight["card_segment"],
                 "oktagon_esports_id": fight["oktagon_esports_id"],
                 "oktagon_legacy_id": fight["oktagon_legacy_id"],
+                **{column: fight[column] for column in FIGHT_INFO_COLUMNS},
             }
             # Only ever raise the round count here, never lower it: a
             # five-round fight without a belt on the line is invisible in the
@@ -270,6 +279,7 @@ def import_card(event_id: str) -> tuple[int, int]:
                     "card_segment": fight["card_segment"],
                     "oktagon_esports_id": fight["oktagon_esports_id"],
                     "oktagon_legacy_id": fight["oktagon_legacy_id"],
+                    **{column: fight[column] for column in FIGHT_INFO_COLUMNS},
                     "status": "scheduled",
                 }
             ],

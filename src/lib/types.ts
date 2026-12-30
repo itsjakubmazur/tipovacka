@@ -37,6 +37,13 @@ export type Fight = {
   result_time: string | null;
   odds_fighter_a: number | null;
   odds_fighter_b: number | null;
+  /** OKTAGON's own write-up, plain text with blank lines between paragraphs.
+   * Like the weigh-ins, only selected where a card has room to show it. */
+  preview?: string | null;
+  /** what the scale said the day before - not the division limit, that's
+   * the fighter's `weight_kg` */
+  weigh_in_a_kg?: number | null;
+  weigh_in_b_kg?: number | null;
   fighter_a: Fighter;
   fighter_b: Fighter;
 };

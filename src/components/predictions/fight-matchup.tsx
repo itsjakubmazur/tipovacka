@@ -6,6 +6,7 @@ import { ArrowDown, ArrowUp } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { METHOD_LABELS } from "@/lib/method-labels";
 import { ageFromBirthDate } from "@/lib/utils";
+import { formatWeighIn } from "@/components/fights/fight-preview";
 import type { Fight, Fighter } from "@/lib/types";
 
 export type MatchupTone = "accent" | "green" | "blue";
@@ -99,11 +100,16 @@ export function FightMatchup({
   /** The rows of the tape below the odds. Weight against weight, height
    * against height - which is the whole point of a tale of the tape, and what
    * a single run-on line under each photo could never do. */
+  // Once anyone has been on the scale, the real weights replace the division
+  // limits - both sides at once, so the row never compares one with the other.
+  const weighedIn = fight.weigh_in_a_kg != null || fight.weigh_in_b_kg != null;
   const measures: { a: string | null; b: string | null }[] = [
-    {
-      a: fighterA.weight_kg ? `${fighterA.weight_kg} kg` : null,
-      b: fighterB.weight_kg ? `${fighterB.weight_kg} kg` : null,
-    },
+    weighedIn
+      ? { a: formatWeighIn(fight.weigh_in_a_kg), b: formatWeighIn(fight.weigh_in_b_kg) }
+      : {
+          a: fighterA.weight_kg ? `${fighterA.weight_kg} kg` : null,
+          b: fighterB.weight_kg ? `${fighterB.weight_kg} kg` : null,
+        },
     {
       a: fighterA.height_cm ? `${fighterA.height_cm} cm` : null,
       b: fighterB.height_cm ? `${fighterB.height_cm} cm` : null,

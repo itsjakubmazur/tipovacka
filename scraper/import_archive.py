@@ -20,7 +20,7 @@ from datetime import datetime, timezone
 
 from import_card import resolve_fighter
 from import_fight_stats import import_fight_stats
-from oktagon import fetch_all_tournaments, fetch_fightcard
+from oktagon import FIGHT_INFO_COLUMNS, fetch_all_tournaments, fetch_fightcard
 from run_logger import log_run
 from supabase_client import SupabaseClient
 
@@ -147,6 +147,7 @@ def _import_card(db: SupabaseClient, event_id: str, fights_data: list[dict]) -> 
             "method": fight["method"],
             "result_round": fight["result_round"],
             "result_time": fight["result_time"],
+            **{column: fight[column] for column in FIGHT_INFO_COLUMNS},
         }
 
         fight_id = by_oktagon_id.get(fight["oktagon_fight_id"])

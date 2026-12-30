@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { FightMatchup } from "@/components/predictions/fight-matchup";
+import { FightPreview, hasFightPreview } from "@/components/fights/fight-preview";
 import { FightStatsPanel, hasAnyStats } from "@/components/fights/fight-stats-panel";
 import { fightStatsFromRow, type FightStatsRow } from "@/lib/fight-stats-row";
 import { describeHistoryResult } from "@/lib/fighter-history";
@@ -12,7 +13,7 @@ import type { Fight, FightStats, FighterHistoryEntry } from "@/lib/types";
 
 const FIGHT_COLUMNS = `id, weight_class, is_title_fight, is_main_event, card_order, card_segment,
   rounds, status, winner_fighter_id, method, result_round, result_time,
-  odds_fighter_a, odds_fighter_b,
+  odds_fighter_a, odds_fighter_b, preview, weigh_in_a_kg, weigh_in_b_kg,
   fighter_a:fighters!fights_fighter_a_id_fkey(id, oktagon_fighter_id, name, nickname, photo_url,
     fight_card_photo_url, bio, record, oktagon_rank, oktagon_rank_change, oktagon_slug, weight_kg,
     height_cm, birth_date, nationality, flag_code, is_tba),
@@ -123,6 +124,12 @@ export function HistoryFightDetail({ entry }: { entry: FighterHistoryEntry }) {
           No tags either - who won is the card's own business, and there was
           never a tip here to pin on anybody. */}
       <FightMatchup fight={fight} eager />
+
+      {hasFightPreview(fight) && (
+        <div className="px-4">
+          <FightPreview fight={fight} />
+        </div>
+      )}
 
       {hasAnyStats(stats ?? undefined) && <FightStatsPanel fight={fight} stats={stats!} />}
 

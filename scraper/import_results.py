@@ -10,7 +10,7 @@ Requires SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in the environment.
 import argparse
 import sys
 
-from oktagon import fetch_fightcard, resolve_event_id
+from oktagon import fetch_fightcard, fight_info_patch, resolve_event_id
 from push import log_push, send_to_user
 from run_logger import log_run
 from supabase_client import SupabaseClient
@@ -332,6 +332,7 @@ def import_results(event_id: str) -> None:
             "event_id": f"eq.{event_id}",
             "select": (
                 "id,oktagon_fight_id,oktagon_esports_id,oktagon_legacy_id,"
+                "preview,weigh_in_a_kg,weigh_in_b_kg,"
                 "fighter_a_id,fighter_b_id,status,"
                 "result_locked,winner_fighter_id,method,result_round,result_time"
             ),
@@ -354,11 +355,15 @@ def import_results(event_id: str) -> None:
             for column in ("oktagon_esports_id", "oktagon_legacy_id")
             if fight.get(column) and db_fight.get(column) != fight.get(column)
         }
+        if patch:
+            linked += 1
+        # The card stops being re-imported at lock, so a late weigh-in or a
+        # corrected write-up can only arrive here.
+        patch.update(fight_info_patch(fight, db_fight))
         if not patch:
             continue
         db.update("fights", patch, {"id": f"eq.{db_fight['id']}"})
         db_fight.update(patch)
-        linked += 1
     if linked:
         print(f"Napojeno {linked} zápasů na pozápasové statistiky.")
 

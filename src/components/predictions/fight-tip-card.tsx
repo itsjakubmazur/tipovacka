@@ -14,6 +14,7 @@ import { X, ChevronDown, Star, HelpCircle, Check, TriangleAlert } from "lucide-r
 import { persistTip } from "@/lib/persist-tip";
 import { FighterForm } from "@/components/fighters/fighter-form";
 import { FighterSheet } from "@/components/fighters/fighter-sheet";
+import { FightPreview, hasFightPreview } from "@/components/fights/fight-preview";
 import { FightStatsPanel, hasAnyStats } from "@/components/fights/fight-stats-panel";
 import { describeHistoryResult, formatOktagonRecord } from "@/lib/fighter-history";
 import type { FighterCardSummary, PreviousMeeting } from "@/lib/data/card-extras";
@@ -107,17 +108,6 @@ function ConsensusChip({
       </p>
     </div>
   );
-}
-
-// No gender on the fighters table (the OKTAGON API doesn't send one), so the
-// heading is inferred from the names. Czech/Slovak/Polish feminine surnames
-// are a reliable enough tell for this promotion's roster; anything else falls
-// back to the generic plural.
-const FEMININE_SUFFIXES = ["ová", "cká", "ská", "ná", "wska", "ska"];
-
-function looksFeminine(name: string): boolean {
-  const surname = name.trim().split(/\s+/).pop()?.toLowerCase() ?? "";
-  return FEMININE_SUFFIXES.some((suffix) => surname.endsWith(suffix));
 }
 
 export function FightTipCard({
@@ -568,10 +558,12 @@ export function FightTipCard({
           (f) => !f.is_tba && (f.bio || (history?.[f.id]?.form.length ?? 0) > 0)
         );
         const showStats = hasAnyStats(stats);
+        const showPreview = hasFightPreview(fight);
+        const showAbout = withInfo.length > 0 || Boolean(previousMeetingHint) || showPreview;
         const total = consensus
           ? consensus.fighterANames.length + consensus.fighterBNames.length
           : 0;
-        if (withInfo.length === 0 && total === 0 && !showStats && !previousMeetingHint) return null;
+        if (!showAbout && total === 0 && !showStats) return null;
         return (
           <div className="border-t border-black/5 dark:border-white/10">
             <div className="grid grid-cols-[1fr_auto_1fr] items-start gap-2 px-4 py-2">
@@ -580,21 +572,17 @@ export function FightTipCard({
               ) : (
                 <span />
               )}
-              {withInfo.length > 0 || previousMeetingHint || showStats ? (
+              {showAbout || showStats ? (
                 <span className="flex shrink-0 items-center gap-3 justify-self-center self-start">
-                  {(withInfo.length > 0 || previousMeetingHint) && (
+                  {showAbout && (
                     <button
                       type="button"
                       onClick={() => setBiosOpen((v) => !v)}
                       aria-expanded={biosOpen}
-                      aria-label={
-                        looksFeminine(fighterA.name) || looksFeminine(fighterB.name)
-                          ? "O zápasnicích"
-                          : "O zápasnících"
-                      }
+                      aria-label="O zápase"
                       className="flex items-center gap-0.5 text-[11px] font-semibold uppercase tracking-wide text-neutral-500 transition-colors hover:text-neutral-800 dark:text-neutral-400 dark:hover:text-white"
                     >
-                      Bio
+                      Zápas
                       <ChevronDown
                         className={cn(
                           "size-3 transition-transform duration-500 ease-out motion-reduce:transition-none",
@@ -642,6 +630,11 @@ export function FightTipCard({
                 <p className="px-4 pb-2 text-xs text-neutral-600 dark:text-neutral-300">
                   <span className="font-semibold">Už se potkali.</span> {previousMeetingHint}
                 </p>
+              )}
+              {showPreview && (
+                <div className="px-4 pb-4">
+                  <FightPreview fight={fight} />
+                </div>
               )}
               <div className="grid gap-4 px-4 pb-3 sm:grid-cols-2">
                 {withInfo.map((f) => {
