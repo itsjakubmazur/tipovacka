@@ -27,7 +27,7 @@ type BoardRow = {
   earliest_prediction_at: string | null;
 };
 
-const getGalaResults = unstable_cache(
+export const getGalaResults = unstable_cache(
   async (): Promise<GalaResult[]> => {
     const supabase = createCachedClient();
     const { data: events, error } = await supabase

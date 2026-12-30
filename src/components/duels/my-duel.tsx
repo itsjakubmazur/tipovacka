@@ -3,9 +3,9 @@ import Link from "next/link";
 import { getMyDuel, type NamedDuel } from "@/lib/data/rivalry";
 
 function verdict(duel: NamedDuel): string {
-  if (duel.outcome === "draw") return "Remíza, oba po bodu.";
-  if (duel.outcome === "a") return "Souboj je tvůj, 2 body do tabulky.";
-  return `Tentokrát bere body ${duel.nickB}.`;
+  if (duel.outcome === "draw") return "Remíza, každý bere +1 bod do sezóny.";
+  if (duel.outcome === "a") return "Souboj je tvůj, +2 body do sezóny.";
+  return `Tentokrát bere body do sezóny ${duel.nickB}.`;
 }
 
 /** The viewer's one-on-one for one gala, once it has been drawn. */
@@ -26,7 +26,7 @@ export async function MyDuel({ eventId, userId }: { eventId: string; userId: str
           ? verdict(duel)
           : duel.b === null
             ? "Vyšel ti volný los, hraješ proti průměru celé party."
-            : "Průběžně. Kdo bude mít po posledním zápase víc bodů, bere souboj."}{" "}
+            : "Průběžně. Kdo bude mít po posledním zápase víc bodů, bere +2 do sezóny."}{" "}
         <Link href="/leaderboard?view=duels" className="font-medium underline underline-offset-2">
           Tabulka soubojů
         </Link>

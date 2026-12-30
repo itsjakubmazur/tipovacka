@@ -270,6 +270,7 @@ export async function TipperDetail({
     streak,
     totalGraded,
     totalPoints,
+    duelPoints,
     underdogStats,
   } = stats;
   const nightByEvent = new Map(stats.nights.map((night) => [night.event.id, night]));
@@ -303,6 +304,7 @@ export async function TipperDetail({
         </h1>
         <p className="text-sm text-neutral-600 dark:text-neutral-400">
           Sezóna {season} · celkem {totalPoints} b.
+          {duelPoints > 0 && ` (z toho ${duelPoints} za souboje)`}
           {duelRow && ` · souboje ${duelRow.wins}–${duelRow.draws}–${duelRow.losses}`}
         </p>
       </div>
