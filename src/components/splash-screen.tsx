@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { LogoStrike, LogoWordmark } from "@/components/logo";
+import { LogoMark, LogoWordmark } from "@/components/logo";
+import { Logo3D } from "@/components/logo-3d";
 
-/** long enough for the spikes to meet and be seen */
-const MIN_VISIBLE_MS = 750;
+/** long enough for the medal to swing round, the spikes to meet and be seen */
+const MIN_VISIBLE_MS = 1000;
 const SPLIT_MS = 520;
 
 /** Full-screen splash shown on every full document load (first visit,
@@ -17,7 +18,9 @@ const SPLIT_MS = 520;
  * both themes, so it runs straight on from the system's own launch screen.
  *
  * It leaves by breaking in two along the gap between the logo's spikes: the
- * same picture twice, each copy cut to its side of that line, sliding apart. */
+ * same picture twice, each copy cut to its side of that line, sliding apart.
+ * The moving medal is a third copy on top, gone the moment they part: at rest
+ * its face is the very same picture. */
 export function SplashScreen() {
   const [phase, setPhase] = useState<"visible" | "splitting" | "gone">("visible");
 
@@ -57,10 +60,16 @@ export function SplashScreen() {
       {["splash-half splash-top", "splash-half splash-bottom"].map((half) => (
         <div key={half} className={half}>
           {/* the mark sits dead centre, where the line runs */}
-          <LogoStrike once className="absolute left-1/2 top-1/2 size-32 -translate-x-1/2 -translate-y-1/2 text-accent" />
+          <LogoMark className="absolute left-1/2 top-1/2 size-32 -translate-x-1/2 -translate-y-1/2 text-accent" />
           <LogoWordmark className="absolute left-1/2 top-[calc(50%+6rem)] h-8 -translate-x-1/2 text-white" />
         </div>
       ))}
+      {phase === "visible" && (
+        <div className="absolute inset-0 bg-black">
+          <Logo3D once className="absolute left-1/2 top-1/2 size-32 -translate-x-1/2 -translate-y-1/2 text-accent" />
+          <LogoWordmark className="absolute left-1/2 top-[calc(50%+6rem)] h-8 -translate-x-1/2 text-white" />
+        </div>
+      )}
     </div>
   );
 }

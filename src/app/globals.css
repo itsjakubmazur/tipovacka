@@ -179,12 +179,10 @@ body {
 .slant-wipe {
   animation: slant-wipe 0.7s cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
-/* on the front door both wait for the splash */
-.logo-intro .logo-strike {
-  animation-delay: 1s;
-}
+/* on the front door the name waits for the splash; the medal has just swung
+   round on it, so here it is simply already there */
 .logo-intro .slant-wipe {
-  animation-delay: 1.35s;
+  animation-delay: 1.4s;
 }
 /* light running once across the belt's gold, again when you point at it */
 @keyframes belt-sheen {
@@ -215,6 +213,134 @@ body {
   .belt-art:hover .belt-sheen {
     animation: belt-sheen-again 1.1s cubic-bezier(0.45, 0, 0.3, 1);
   }
+}
+
+/* The logo as a solid medal (logo-3d.tsx): slices of it behind one another.
+   Sizes are in cqw, so its thickness follows whatever size it is given. The
+   front slice sits at zero, where the flat logo would be. */
+.logo-3d {
+  container-type: size;
+  perspective: 340cqw;
+  --logo-edge: #8a8a8a;
+}
+.dark .logo-3d,
+.splash .logo-3d {
+  --logo-edge: #b48700;
+}
+.logo-3d-body,
+.logo-3d-spike,
+.logo-3d-slice {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+.logo-3d-body,
+.logo-3d-spike {
+  transform-style: preserve-3d;
+}
+.logo-3d-body {
+  transform-origin: 50% 50% -6cqw;
+  transform: rotateX(calc(var(--tilt-y, 0) * -24deg)) rotateY(calc(var(--tilt-x, 0) * 32deg));
+  transition: transform 0.25s ease-out;
+}
+.logo-3d-slice {
+  overflow: visible;
+  transform: translateZ(calc(var(--at) * -12cqw));
+}
+/* darker the further back, as if lit from the front */
+.logo-3d-edge {
+  color: color-mix(in srgb, var(--logo-edge), #000 calc(var(--at) * 55%));
+}
+/* It moves like something heavy: a short swing that runs out, no bounce. */
+@keyframes logo-3d-turn {
+  from {
+    transform: rotateX(12deg) rotateY(-64deg);
+  }
+}
+/* in along its own slant, one from in front and the other from behind */
+@keyframes logo-3d-hit {
+  from {
+    opacity: 0;
+    transform: translate3d(calc(var(--side) * 58cqw), calc(var(--side) * -24cqw), calc(var(--side) * 60cqw));
+  }
+  30% {
+    opacity: 1;
+  }
+}
+.logo-3d-once .logo-3d-body {
+  animation: logo-3d-turn 0.9s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+.logo-3d-once .logo-3d-spike {
+  animation: logo-3d-hit 0.6s cubic-bezier(0.5, 0, 0.1, 1) 0.1s backwards;
+}
+/* while loading: a slow sway, the spikes drifting apart in depth at either
+   side and closing each time the medal faces you */
+@keyframes logo-3d-sway {
+  from {
+    transform: rotateX(5deg) rotateY(-36deg);
+  }
+  to {
+    transform: rotateX(-5deg) rotateY(36deg);
+  }
+}
+@keyframes logo-3d-part {
+  from,
+  to {
+    transform: translateZ(calc(var(--side) * 9cqw));
+  }
+  42%,
+  58% {
+    transform: none;
+  }
+}
+.logo-3d-loop .logo-3d-body {
+  animation: logo-3d-sway 1.5s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
+}
+.logo-3d-loop .logo-3d-spike {
+  animation: logo-3d-part 1.5s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
+/* The belt with depth (Belt3D): its parts on levels above the strap. */
+.belt-3d {
+  container-type: inline-size;
+  perspective: 240cqw;
+}
+.belt-3d-body {
+  position: relative;
+  height: 100%;
+  transform-style: preserve-3d;
+  transform: rotateX(calc(var(--tilt-y, 0) * -20deg)) rotateY(calc(var(--tilt-x, 0) * 34deg));
+  transition: transform 0.25s ease-out;
+}
+.belt-3d-level {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  overflow: visible;
+}
+/* the shadow hangs on the strap alone: on the whole belt it would make the
+   browser draw everything flat first, and the turned plates come out jagged */
+.belt-3d-level:first-child {
+  filter: drop-shadow(0 4cqw 5cqw rgba(0, 0, 0, 0.5));
+}
+.belt-3d-edge {
+  filter: brightness(0.6);
+}
+.belt-3d-glint {
+  opacity: calc(max(var(--tilt-x, 0), -1 * var(--tilt-x, 0)) * 0.7);
+  transform: translateX(calc(var(--tilt-x, 0) * -110px));
+  transition:
+    transform 0.25s ease-out,
+    opacity 0.25s ease-out;
+}
+/* at the handover it turns to face the room as it lands */
+@keyframes belt-3d-land {
+  from {
+    transform: rotateX(18deg) rotateY(-58deg);
+  }
+}
+.belt-travel .belt-3d-body {
+  animation: belt-3d-land 1.6s cubic-bezier(0.16, 1, 0.3, 1) 1.2s backwards;
 }
 
 /* The splash breaks along the gap in the logo: a line through the middle of
@@ -284,6 +410,9 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .logo-loop,
   .logo-strike,
+  .logo-3d .logo-3d-body,
+  .logo-3d .logo-3d-spike,
+  .belt-travel .belt-3d-body,
   .logo-grow,
   .logo-link:hover .logo-grow,
   .slant-wipe,
@@ -1069,21 +1198,16 @@ body {
   animation: belt-previous 1.6s ease-in-out 0.3s both;
 }
 @keyframes belt-travel {
-  0% {
+  from {
     opacity: 0;
-    transform: translateY(-46vh) scale(0.5) rotate(-14deg);
+    transform: translateY(-22vh) scale(0.82);
   }
-  70% {
+  40% {
     opacity: 1;
-    transform: translateY(10px) scale(1.06) rotate(1.5deg);
-  }
-  100% {
-    transform: none;
   }
 }
 .belt-travel {
-  filter: drop-shadow(0 24px 40px rgba(0, 0, 0, 0.7));
-  animation: belt-travel 1.2s cubic-bezier(0.22, 1, 0.36, 1) 1.2s backwards;
+  animation: belt-travel 1.4s cubic-bezier(0.16, 1, 0.3, 1) 1.2s backwards;
 }
 @keyframes belt-name {
   0% {

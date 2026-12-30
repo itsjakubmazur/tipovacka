@@ -72,10 +72,17 @@ It lives in `src/lib/logo.ts` as outlines and is drawn through
 40px up, its `small` cut below that. `LogoWordmark` carries the mark as the
 second O. Yellow on black, or all black on the light page.
 
-It moves in one way: the spikes leave the ring and meet. What comes after is
+It moves in one way: the spikes leave the ring and meet. Where it is the main
+thing on screen it does so as a solid medal (`Logo3D`: splash, front door,
+loaders), swinging round to face you as they close. What comes after is
 revealed along the slant between them (the splash breaks in two there, a
 finished picture is wiped in with it). Once, never in a loop, except while
 something is loading.
+
+Depth has to look like a real, heavy object: plain faces, a shaded edge, soft
+light that follows the tilt. No bounce, no full spins, no glow, no glass. The
+belt (`Belt3D`) turns after a finger or the mouse; small belts and marks stay
+flat. All of it is CSS on the outlines above, no 3D library.
 
 ## Generated pictures
 

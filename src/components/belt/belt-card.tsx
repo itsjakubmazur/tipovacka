@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { getBelt } from "@/lib/data/rivalry";
-import { BeltArt } from "@/components/belt/belt-art";
+import { Belt3D } from "@/components/belt/belt-art";
 
 export function defensesLabel(n: number): string {
   if (n === 0) return "zatím bez obhajoby";
@@ -15,7 +15,7 @@ export async function BeltCard({ history = false }: { history?: boolean }) {
   return (
     <section className="mat-surface overflow-hidden rounded-xl border">
       <div className="flex flex-col items-center gap-1 px-4 pb-4 pt-5 text-center">
-        <BeltArt className="w-full max-w-64 drop-shadow-[0_10px_18px_rgba(0,0,0,0.45)]" />
+        <Belt3D className="w-full max-w-64" />
         <h2 className="mt-2 text-sm font-medium text-neutral-600 dark:text-neutral-300">Pás drží</h2>
         <Link href={`/leaderboard/u/${belt.holderId}`} className="display-type max-w-full break-words text-4xl leading-tight hover:underline">
           {belt.nickname}

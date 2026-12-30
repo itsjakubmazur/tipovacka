@@ -1,4 +1,4 @@
-import { BeltArt } from "@/components/belt/belt-art";
+import { Belt3D } from "@/components/belt/belt-art";
 import { defensesLabel } from "@/components/belt/belt-card";
 import { getPlayedSeason, getSeasonLeaderboard } from "@/lib/data/leaderboard";
 import { getBelt, getDuelSeason } from "@/lib/data/rivalry";
@@ -60,7 +60,7 @@ export async function ProfileHero({ userId, nickname, isAdmin }: { userId: strin
       </div>
       {belt?.holderId === userId && (
         <figure className="mx-auto w-full max-w-xs shrink-0 text-center lg:mx-0">
-          <BeltArt title="Pás šampiona" className="w-full drop-shadow-[0_12px_20px_rgba(0,0,0,0.5)]" />
+          <Belt3D title="Pás šampiona" className="w-full" />
           <figcaption className="mt-2 text-sm text-neutral-600 dark:text-neutral-300">
             Pás je u tebe · {defensesLabel(belt.reign.defenses)}
           </figcaption>
