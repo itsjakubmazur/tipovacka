@@ -288,6 +288,8 @@ export function createDb(state = "open") {
       groups: { id: uuid("c", 1), name: "Rejdošova garáž" },
     })),
     event_comments: chat(profiles, now),
+    chat_polls: [],
+    chat_poll_votes: [],
     push_subscriptions: [0, 1, 1, 2].map((i, n) => ({ id: uuid("9", n), user_id: profiles[i].id, endpoint: `https://web.push.apple.com/${n}` })),
     event_payouts: profiles.flatMap((p, i) => {
       if (i === 0 && state === "unpaid") return [];

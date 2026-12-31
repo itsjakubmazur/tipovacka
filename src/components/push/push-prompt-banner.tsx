@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import { Bell, X } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { subscribeToPush } from "@/lib/push";
@@ -8,6 +9,7 @@ import { subscribeToPush } from "@/lib/push";
 const DISMISSED_KEY = "push-prompt-dismissed";
 
 export function PushPromptBanner() {
+  const pathname = usePathname();
   const [visible, setVisible] = useState(false);
   const [userId, setUserId] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -56,7 +58,9 @@ export function PushPromptBanner() {
     }
   }
 
-  if (!visible) return null;
+  // the kecárna fills the screen exactly; a strip above it would push the line
+  // you write into under the bottom bar
+  if (!visible || pathname === "/kecarna") return null;
 
   // Only about notifications now. The install half of this sentence moved to
   // the install card, which detects the actual platform and gives it real

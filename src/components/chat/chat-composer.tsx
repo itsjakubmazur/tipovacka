@@ -79,6 +79,7 @@ export function ChatComposer({
         {before}
         <input
           ref={inputRef}
+          data-composer
           value={body}
           onChange={(e) => {
             setBody(e.target.value.slice(0, MAX_LENGTH));

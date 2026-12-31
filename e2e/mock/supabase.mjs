@@ -124,6 +124,14 @@ createServer(async (req, res) => {
   if (url.pathname.endsWith("/rpc/event_winner_bank_account")) return send(200, "19-2000145399/0800");
   if (url.pathname.endsWith("/rpc/startovne_account")) return send(200, "2000145399/0800");
   if (url.pathname.endsWith("/rpc/startovne_czk")) return send(200, 70);
+  if (url.pathname.endsWith("/rpc/create_chat_poll")) {
+    if (failWrites) return req.socket.destroy();
+    const { p_question: question, p_options: options } = await read(req);
+    db.chat_polls.forEach((poll) => (poll.unpinned_at ??= new Date().toISOString()));
+    const id = `poll-${db.chat_polls.length}`;
+    db.chat_polls.push({ id, question, options, closed_at: null, unpinned_at: null, chat_poll_votes: [] });
+    return send(200, id);
+  }
   if (url.pathname.startsWith("/rest/v1/rpc/")) return send(200, []);
   if (!url.pathname.startsWith("/rest/v1/")) return send(404, { message: "not mocked" });
 
@@ -153,6 +161,7 @@ createServer(async (req, res) => {
       rows.push(row);
       if (table === "event_comments") row.event_comment_reactions ??= [];
       if (table === "event_comment_reactions") db.event_comments.find((c) => c.id === row.comment_id)?.event_comment_reactions.push(row);
+      if (table === "chat_poll_votes") db.chat_polls.find((p) => p.id === row.poll_id)?.chat_poll_votes.push(row);
       return row;
     });
     return send(201, single ? saved[0] : saved);
