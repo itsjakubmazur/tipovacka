@@ -5,6 +5,8 @@ import { AddFightForm } from "@/components/admin/add-fight-form";
 import { AdminFightRow } from "@/components/admin/admin-fight-row";
 import { AdminFotnForm } from "@/components/admin/admin-fotn-form";
 import { NotificationChecklist } from "@/components/admin/notification-checklist";
+import { StartovneTreasury } from "@/components/admin/startovne-treasury";
+import { isPrepaid } from "@/lib/startovne";
 import { Section } from "@/components/ui/section-heading";
 import { ImportSherdogButton } from "@/components/admin/import-sherdog-button";
 
@@ -36,7 +38,7 @@ export default async function AdminEventPage({
     .from("events")
     .select(
       `id, number, name, subtitle, subtitle_locked, location, event_date, status, lock_at,
-       auto_lock, actual_fotn_fight_id, payouts_enabled,
+       auto_lock, actual_fotn_fight_id, payouts_enabled, prepaid, startovne_czk, payout_sent_to,
        watch_party_enabled, watch_party_starts_at, watch_party_note,
        hype_notified_at, card_notified_at, reminder_sent_at, lock_notified_at,
        followup_notified_at, fotn_reminder_sent_at, payout_all_paid_notified_at`
@@ -105,6 +107,40 @@ export default async function AdminEventPage({
     }))
     .sort((a, b) => a.tipped - b.tipped || Number(a.fotn) - Number(b.fotn));
 
+  const completed = event.status === "completed";
+  const showTreasury = isPrepaid(event) && Boolean(profile.is_superadmin);
+  const [{ data: payments }, { data: board }, { data: winnerAccount }] = await Promise.all([
+    showTreasury
+      ? supabase.from("event_payouts").select("user_id, paid, revoked_at").eq("event_id", id)
+      : Promise.resolve({ data: null }),
+    showTreasury && completed
+      ? supabase
+          .from("event_leaderboard")
+          .select("user_id, nickname")
+          .eq("event_id", id)
+          .order("points", { ascending: false })
+          .order("fights_correct_winner", { ascending: false })
+          .order("perfect_card", { ascending: false })
+          .order("earliest_prediction_at", { ascending: true, nullsFirst: false })
+          .limit(1)
+      : Promise.resolve({ data: null }),
+    showTreasury && completed
+      ? supabase.rpc("event_winner_bank_account", { p_event_id: id })
+      : Promise.resolve({ data: null }),
+  ]);
+  const paymentByUser = new Map((payments ?? []).map((p) => [p.user_id, p]));
+  const nicknameOf = (userId: string) =>
+    (profiles ?? []).find((p) => p.id === userId)?.nickname ?? "Bez přezdívky";
+  const treasuryRows = (profiles ?? [])
+    .map((p) => ({
+      userId: p.id,
+      nickname: p.nickname ?? "Bez přezdívky",
+      paid: paymentByUser.get(p.id)?.paid ?? false,
+      revoked: Boolean(paymentByUser.get(p.id)?.revoked_at),
+    }))
+    // the ones to compare with the bank first
+    .sort((a, b) => Number(b.paid) - Number(a.paid) || Number(b.revoked) - Number(a.revoked));
+
   const sortedFights = (fights ?? []) as unknown as {
     id: string;
     card_order: number;
@@ -151,6 +187,19 @@ export default async function AdminEventPage({
                   initialFightId={event.actual_fotn_fight_id}
                 />
               </Section>
+            )}
+            {showTreasury && (
+              <StartovneTreasury
+                eventId={event.id}
+                eventLabel={event.number ? `OKTAGON ${event.number}` : event.name}
+                stake={event.startovne_czk}
+                rows={treasuryRows}
+                completed={completed}
+                winner={board?.[0] ? { userId: board[0].user_id, nickname: nicknameOf(board[0].user_id) } : null}
+                winnerAccount={(winnerAccount as string | null) ?? null}
+                sentTo={event.payout_sent_to}
+                sentToNickname={event.payout_sent_to ? nicknameOf(event.payout_sent_to) : null}
+              />
             )}
             {event.status === "draft" && (
               <p className="rounded-xl mat-accent-soft border p-3 text-sm text-neutral-700 dark:text-neutral-300">
@@ -206,6 +255,7 @@ export default async function AdminEventPage({
               lockAt={event.lock_at}
               status={event.status}
               payoutsEnabled={event.payouts_enabled}
+              prepaid={event.prepaid}
               hypeNotifiedAt={event.hype_notified_at}
               cardNotifiedAt={event.card_notified_at}
               reminderSentAt={event.reminder_sent_at}

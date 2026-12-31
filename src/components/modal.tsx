@@ -9,8 +9,10 @@ import { useDialog } from "@/lib/use-dialog";
 export function Modal({
   children,
   onClose,
+  label,
 }: {
   children: React.ReactNode;
+  label?: string;
   /** For a dialog that isn't a route of its own (opened from inside a card
    * rather than navigated to). Without it, dismissing goes back in history,
    * which is what the intercepting-route modals want. */
@@ -43,6 +45,7 @@ export function Modal({
         ref={panelRef}
         role="dialog"
         aria-modal="true"
+        aria-label={label}
         tabIndex={-1}
         className="mat-panel animate-modal-panel relative flex max-h-[85vh] w-full max-w-lg flex-col gap-4 overflow-y-auto rounded-xl border p-5 outline-none [-webkit-overflow-scrolling:touch]"
         onClick={(e) => e.stopPropagation()}

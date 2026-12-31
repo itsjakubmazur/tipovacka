@@ -10,6 +10,7 @@ import { Reveal } from "@/components/ui/reveal";
 import { METHOD_LABELS } from "@/lib/method-labels";
 import { pointsLabel } from "@/lib/score-breakdown";
 import { X, ChevronDown, CloudOff, Star, HelpCircle, Check, TriangleAlert } from "lucide-react";
+import { goToStartovne } from "@/lib/startovne";
 import { persistTip } from "@/lib/persist-tip";
 import { dequeueTip, queuedTip, TIP_QUEUE_EVENT } from "@/lib/tip-queue";
 import { FightDetail } from "@/components/fights/fight-detail";
@@ -101,6 +102,7 @@ export function FightTipCard({
   initialPrediction,
   initialIsBold,
   locked,
+  gated = false,
   consensus,
   history,
   previousMeeting,
@@ -113,6 +115,8 @@ export function FightTipCard({
   initialPrediction: Prediction | null;
   initialIsBold?: boolean;
   locked: boolean;
+  /** startovné is not paid yet: a tap on a pick leads there instead */
+  gated?: boolean;
   consensus?: { fighterANames: string[]; fighterBNames: string[] };
   /** record and recent form in OKTAGON, keyed by fighter id */
   history?: Record<string, FighterCardSummary>;
@@ -255,12 +259,14 @@ export function FightTipCard({
 
   function selectWinner(id: string) {
     if (effectiveLocked) return;
+    if (gated) return goToStartovne();
     setWinnerId(id);
     persist({ winnerId: id, method, round });
   }
 
   function selectMethod(m: Method) {
     if (effectiveLocked) return;
+    if (gated) return goToStartovne();
     setMethod(m);
     const nextRound = m === "DECISION" ? null : round;
     setRound(nextRound);
@@ -269,6 +275,7 @@ export function FightTipCard({
 
   function selectRound(r: number) {
     if (effectiveLocked) return;
+    if (gated) return goToStartovne();
     setRound(r);
     persist({ winnerId, method, round: r });
   }
@@ -377,7 +384,7 @@ export function FightTipCard({
               </span>
             )
           ) : null
-        ) : eventId && winnerId ? (
+        ) : eventId && winnerId && !gated ? (
           <div className="relative flex shrink-0 items-center gap-1">
             <button
               type="button"
@@ -424,7 +431,7 @@ export function FightTipCard({
         fight={fight}
         revealIndex={revealIndex}
         // said once, on the first card - by the second one you know
-        hint={!effectiveLocked && !winnerId && revealIndex === 0 ? "Ťukni na svého favorita" : undefined}
+        hint={!effectiveLocked && !winnerId && revealIndex === 0 ? (gated ? "Tipování se odemkne po zaplacení" : "Ťukni na svého favorita") : undefined}
         onPick={effectiveLocked ? undefined : selectWinner}
         highlight={winnerId ? [{ fighterId: winnerId, tone: "accent" }] : undefined}
       />
@@ -481,7 +488,7 @@ export function FightTipCard({
           </div>
         ) : null}
 
-        {!effectiveLocked && winnerId && (
+        {!effectiveLocked && !gated && winnerId && (
           <button
             type="button"
             onClick={clearTip}

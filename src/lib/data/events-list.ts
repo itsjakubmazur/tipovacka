@@ -17,6 +17,7 @@ export type EventsListRow = {
   lock_at: string | null;
   image_url: string | null;
   watch_party_enabled: boolean;
+  prepaid: boolean;
   /** a historical gala nobody tipped - see docs/shape-oktagon-archive.md */
   is_archive: boolean;
 };
@@ -30,7 +31,7 @@ export const getEventsListShared = unstable_cache(
       supabase
         .from("events")
         .select(
-          "id, number, name, subtitle, event_date, location, status, lock_at, image_url, watch_party_enabled, is_archive"
+          "id, number, name, subtitle, event_date, location, status, lock_at, image_url, watch_party_enabled, is_archive, prepaid"
         )
         // The archive is part of the same listing, one season at a time -
         // it is the gala overview, not the tipping overview.
@@ -39,6 +40,6 @@ export const getEventsListShared = unstable_cache(
     ]);
     return { events: events ?? [], fightCounts: fightCounts ?? [] };
   },
-  ["events-list-shared"],
+  ["events-list-shared-2"],
   { tags: ["events-list"], revalidate: SAFETY_NET_SECONDS }
 );

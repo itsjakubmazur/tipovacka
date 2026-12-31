@@ -19,6 +19,10 @@ export type EventRow = {
   image_url: string | null;
   actual_fotn_fight_id: string | null;
   payouts_enabled: boolean;
+  /** startovné before the gala instead of after it - see lib/startovne.ts */
+  prepaid: boolean;
+  startovne_czk: number;
+  payout_sent_to: string | null;
   is_archive: boolean;
   watch_party_enabled: boolean;
   watch_party_starts_at: string | null;
@@ -43,7 +47,7 @@ export function getEventShared(eventId: string) {
         .from("events")
         .select(
           `id, number, name, subtitle, event_date, location, status, lock_at, image_url,
-           actual_fotn_fight_id, payouts_enabled, is_archive,
+           actual_fotn_fight_id, payouts_enabled, prepaid, startovne_czk, payout_sent_to, is_archive,
            watch_party_enabled, watch_party_starts_at, watch_party_note`
         )
         .eq("id", eventId)
@@ -95,7 +99,7 @@ export function getEventShared(eventId: string) {
         allPredictions: (allPredictions ?? []) as unknown as ConsensusPick[],
       };
     },
-    ["event-shared", eventId],
+    ["event-shared-2", eventId],
     { tags: [`event-${eventId}`], revalidate: SAFETY_NET_SECONDS }
   )();
 }

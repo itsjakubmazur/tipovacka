@@ -165,9 +165,14 @@ export default function RulesPage() {
 
       <Card icon={<Wallet className="size-5" />} title="Startovné">
         <p>
-          U galavečerů se startovným jde o drobný vklad. Kdo skončí v žebříčku toho večera první,
-          startovné bere. Peníze si posíláte mezi sebou napřímo — vítěz nastaví číslo účtu v profilu a
-          ostatním se po vyhodnocení ukáže QR platba. Aplikace žádné peníze nedrží ani nepřeposílá.
+          Startovné se <strong>platí předem</strong>. U galavečera najdeš částku a QR
+          platbu, pošleš peníze pokladníkovi, odklikneš to a tipování se ti odemkne. Bez startovného se
+          na kartu můžeš jen dívat.
+        </p>
+        <p>
+          Kdo skončí v žebříčku toho večera první, <strong>bere celý bank</strong>. Pošle mu ho pokladník,
+          tak si v profilu vyplň číslo účtu. Když tvoje platba nedorazí, tipy se nepočítají. Appka sama
+          žádné peníze nedrží ani neposílá.
         </p>
       </Card>
 

@@ -3,6 +3,7 @@
  * app makes. `select` is ignored - the fixtures carry their joins inline.
  *
  *   POST /__state {"state":"open"}   reset the data to one stage of a gala
+ *   POST /__patch {"table","id","values"}  change one row
  *   POST /__fail  {"on":true}        drop every write, like a dead connection
  *
  * No RLS here: what a tipper may see is enforced by the real database. */
@@ -110,12 +111,19 @@ createServer(async (req, res) => {
     failWrites = (await read(req)).on;
     return send(200, {});
   }
+  if (url.pathname === "/__patch") {
+    const { table, id, values } = await read(req);
+    Object.assign(db[table].find((row) => row.id === id), values);
+    return send(200, {});
+  }
   if (url.pathname === "/__session") return send(200, session);
   if (url.pathname === "/auth/v1/user") {
     return req.headers.authorization?.includes(session.access_token) ? send(200, user) : send(401, { msg: "no session" });
   }
   if (url.pathname === "/auth/v1/token") return send(200, session);
   if (url.pathname.endsWith("/rpc/event_winner_bank_account")) return send(200, "19-2000145399/0800");
+  if (url.pathname.endsWith("/rpc/startovne_account")) return send(200, "2000145399/0800");
+  if (url.pathname.endsWith("/rpc/startovne_czk")) return send(200, 70);
   if (url.pathname.startsWith("/rest/v1/rpc/")) return send(200, []);
   if (!url.pathname.startsWith("/rest/v1/")) return send(404, { message: "not mocked" });
 

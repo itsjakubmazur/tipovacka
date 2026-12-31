@@ -15,7 +15,8 @@ def _fake_log_run(mode, event_id=None):
 
 class FakeDB:
     def __init__(
-        self, events, fights, push_subscriptions, profiles, predictions, bonus_predictions=None
+        self, events, fights, push_subscriptions, profiles, predictions, bonus_predictions=None,
+        event_payouts=None,
     ):
         self._tables = {
             "events": events,
@@ -25,6 +26,7 @@ class FakeDB:
             "predictions": predictions,
             # the reminder also checks the Fight of the Night pick
             "bonus_predictions": bonus_predictions or [],
+            "event_payouts": event_payouts or [],
         }
         self.updates = []
 
@@ -104,3 +106,37 @@ def test_missing_fotn_pick_is_called_out(monkeypatch):
 
     assert "zápas večera" in sent["alice"]
     assert "nezapomeň dotipovat" not in sent["alice"]
+
+
+def test_unpaid_startovne_comes_before_missing_tips(monkeypatch):
+    """On a prepaid gala nobody can tip without paying, so "nezapomeň
+    dotipovat" would send them to a locked card."""
+    now = datetime(2027, 1, 16, 18, 0, tzinfo=timezone.utc)
+    event = {
+        "id": "evt-1",
+        "number": 101,
+        "name": "OKTAGON 101",
+        "lock_at": (now + timedelta(minutes=30)).isoformat(),
+        "payouts_enabled": True,
+        "prepaid": True,
+        "startovne_czk": 70,
+    }
+    db = FakeDB(
+        events=[event],
+        fights=[{"id": "f1"}],
+        push_subscriptions=[{"user_id": "alice"}, {"user_id": "bob"}],
+        profiles=[],
+        predictions=[],
+        event_payouts=[{"user_id": "alice"}],
+    )
+    monkeypatch.setattr(cron, "log_run", _fake_log_run)
+    monkeypatch.setattr(cron, "log_push", lambda *a, **k: None)
+    sent = {}
+    monkeypatch.setattr(
+        cron, "send_to_user", lambda db, user_id, title, body, url, badge=None: sent.setdefault(user_id, body)
+    )
+
+    cron.send_lock_reminders(db, now)
+
+    assert "Máš tipnuto 0 z 1" in sent["alice"]
+    assert "startovné 70 Kč" in sent["bob"]

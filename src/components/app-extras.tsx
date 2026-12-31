@@ -4,6 +4,7 @@ import { getEventsListShared } from "@/lib/data/events-list";
 import { getEventShared } from "@/lib/data/event-detail";
 import { AppBadge } from "@/components/app-badge";
 import { BeltCeremony } from "@/components/belt/belt-ceremony";
+import { StartovneAnnouncement } from "@/components/startovne-announcement";
 import { TipQueueSync } from "@/components/predictions/tip-queue-sync";
 
 /** What runs on every page for someone signed in: sending tips made without
@@ -16,15 +17,17 @@ export async function AppExtras() {
   const user = data.user;
   if (!user) return null;
 
-  const [belt, missing] = await Promise.all([
+  const [belt, missing, prepaidNext] = await Promise.all([
     getBelt().catch(() => null),
     missingTips(supabase, user.id).catch(() => null),
+    nextGalaIsPrepaid().catch(() => false),
   ]);
   const previous = belt?.history.at(-2)?.nickname ?? null;
 
   return (
     <>
       <TipQueueSync userId={user.id} />
+      {prepaidNext && <StartovneAnnouncement />}
       {missing && <AppBadge {...missing} />}
       {belt && (
         <BeltCeremony
@@ -38,6 +41,16 @@ export async function AppExtras() {
       )}
     </>
   );
+}
+
+/** False while a gala people started tipping under the old rules is still open:
+ * announcing the new ones then would be wrong. */
+async function nextGalaIsPrepaid(): Promise<boolean> {
+  const { events } = await getEventsListShared();
+  const open = events
+    .filter((e) => e.status === "upcoming" && !e.is_archive && e.lock_at && new Date(e.lock_at) > new Date())
+    .sort((a, b) => Date.parse(a.event_date) - Date.parse(b.event_date))[0];
+  return !open || open.prepaid;
 }
 
 async function missingTips(supabase: Awaited<ReturnType<typeof createClient>>, userId: string) {

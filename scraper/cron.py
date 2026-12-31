@@ -46,9 +46,9 @@ Does eight things, in order:
 11. send_fotn_reminders - once every fight on a started event is graded
    but nobody's entered Fight of the Night yet, nudges admins that this
    one manual step is all that's blocking the event from completing.
-12. send_payout_settled_notifications - once every tipper besides the
-   startovné winner has checked themselves off as paid, tells the
-   winner instead of leaving them to notice on their own.
+12. send_payout_settled_notifications - tells the startovné winner that the
+   treasurer has sent the pot (or, for galas settled afterwards, that every
+   other tipper has checked themselves off as paid).
 13. send_followup_notifications - at 14:00 Prague time the day after an
    event, everyone who tipped gets a "thanks, go see how you did" push
    and everyone who didn't gets a "here's how everyone else did" push,
@@ -541,7 +541,7 @@ def send_lock_reminders(db: SupabaseClient, now: datetime) -> None:
             "status": "not.in.(draft,completed)",
             "reminder_sent_at": "is.null",
             "lock_at": f"lte.{(now + LOCK_REMINDER_WINDOW).isoformat()}",
-            "select": "id,number,name,subtitle,lock_at",
+            "select": "id,number,name,subtitle,lock_at,payouts_enabled,prepaid,startovne_czk",
         },
     )
     events = [e for e in events if e["lock_at"] and e["lock_at"] >= now.isoformat()]
@@ -581,11 +581,30 @@ def send_lock_reminders(db: SupabaseClient, now: datetime) -> None:
                     )
                 }
 
+                # without startovné there is no tipping, so that comes first
+                prepaid = event.get("payouts_enabled") and event.get("prepaid")
+                paid = (
+                    {
+                        p["user_id"]
+                        for p in db.select(
+                            "event_payouts",
+                            {"event_id": f"eq.{event['id']}", "paid": "eq.true", "select": "user_id"},
+                        )
+                    }
+                    if prepaid
+                    else set()
+                )
+
                 targets = user_ids - opted_out
                 for user_id in targets:
                     have = tipped_counts.get(user_id, 0)
                     missing_fotn = user_id not in fotn_picked
-                    if have >= total and not missing_fotn:
+                    if prepaid and user_id not in paid:
+                        body = (
+                            f"Nemáš potvrzené startovné {event['startovne_czk']} Kč. "
+                            "Bez něj se netipuje, máš na to poslední hodinu!"
+                        )
+                    elif have >= total and not missing_fotn:
                         body = f"Máš tipnuto všech {total} zápasů, nic dalšího tě nečeká!"
                     elif have >= total:
                         body = (
@@ -776,7 +795,7 @@ def check_results(db: SupabaseClient, now: datetime) -> None:
             "status": "not.in.(draft,completed)",
             "lock_at": f"lt.{now.isoformat()}",
             "number": "not.is.null",
-            "select": "id,number,name,subtitle,payouts_enabled",
+            "select": "id,number,name,subtitle,payouts_enabled,prepaid",
         },
     )
     for event in events:
@@ -800,7 +819,7 @@ def check_results(db: SupabaseClient, now: datetime) -> None:
             _refresh_fighter_history(event["id"])
 
             body = "Turnaj je za námi, podívej se na výsledky tipovačky i s Fight of the Night!"
-            if event.get("payouts_enabled", True):
+            if event.get("payouts_enabled", True) and not event.get("prepaid"):
                 body += " QR platbu pro vítěze startovného najdeš na stránce galavečera."
             send_to_all(
                 db,
@@ -930,9 +949,9 @@ def send_fotn_reminders(db: SupabaseClient, now: datetime) -> None:
 
 
 def send_payout_settled_notifications(db: SupabaseClient, now: datetime) -> None:
-    """Once every other tipper has checked themselves off as paid in
-    the startovné checklist, tells the winner instead of leaving them
-    to notice it on their own."""
+    """Tells the winner their money is there instead of leaving them to
+    notice: for a prepaid gala once the treasurer marks the pot as sent,
+    otherwise once every other tipper has checked themselves off as paid."""
     events = db.select(
         "events",
         {
@@ -940,10 +959,17 @@ def send_payout_settled_notifications(db: SupabaseClient, now: datetime) -> None
             "status": "eq.completed",
             "payouts_enabled": "eq.true",
             "payout_all_paid_notified_at": "is.null",
-            "select": "id,number,name,subtitle",
+            "select": "id,number,name,subtitle,prepaid,payout_sent_to",
         },
     )
     for event in events:
+        if event.get("prepaid"):
+            if event.get("payout_sent_to"):
+                _notify_payout_settled(
+                    db, now, event, event["payout_sent_to"], "Pokladník ti poslal celý bank, mrkni na účet!"
+                )
+            continue
+
         rows = db.select(
             "event_leaderboard",
             {
@@ -963,28 +989,23 @@ def send_payout_settled_notifications(db: SupabaseClient, now: datetime) -> None
         if not all(paid_by_user.get(o["user_id"], False) for o in others):
             continue
 
-        label = event_label(event)
-        send_to_user(
-            db,
-            winner["user_id"],
-            f"💰 {label}: startovné vyplaceno",
-            "Všichni ti poslali startovné, máš vybráno!",
-            f"/events/{event['id']}",
+        _notify_payout_settled(
+            db, now, event, winner["user_id"], "Všichni ti poslali startovné, máš vybráno!"
         )
-        log_push(
-            db,
-            kind="payout_settled",
-            title=f"💰 {label}: startovné vyplaceno",
-            body="Všichni ti poslali startovné, máš vybráno!",
-            recipients=1,
-            event_id=event["id"],
-        )
-        db.update(
-            "events",
-            {"payout_all_paid_notified_at": now.isoformat()},
-            {"id": f"eq.{event['id']}"},
-        )
-        print(f"{label}: startovné kompletně vybráno, vítěz upozorněn.")
+
+
+def _notify_payout_settled(
+    db: SupabaseClient, now: datetime, event: dict, user_id: str, body: str
+) -> None:
+    title = f"💰 {event_label(event)}: startovné vyplaceno"
+    send_to_user(db, user_id, title, body, f"/events/{event['id']}")
+    log_push(db, kind="payout_settled", title=title, body=body, recipients=1, event_id=event["id"])
+    db.update(
+        "events",
+        {"payout_all_paid_notified_at": now.isoformat()},
+        {"id": f"eq.{event['id']}"},
+    )
+    print(f"{event_label(event)}: startovné vyplaceno, vítěz upozorněn.")
 
 
 def _followup_at(event_date: datetime) -> datetime:

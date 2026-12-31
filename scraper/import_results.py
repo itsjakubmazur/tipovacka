@@ -189,14 +189,13 @@ def _notify_result_correction(
     )
 
 
-STARTOVNE_CZK = 50
-
-
 def _announce_payout_pool(db: SupabaseClient, event_id: str, event: dict) -> None:
     """Posts a system message to the event's kecárna naming the
-    startovné pool winner - winner-takes-all at STARTOVNE_CZK per
-    tipping participant, settled peer-to-peer (bank transfer) outside
-    the app. Same ranking as event_leaderboard's own tiebreak chain."""
+    startovné pool winner - winner-takes-all at events.startovne_czk per
+    tipping participant. Prepaid galas: everyone's stake is already with
+    the treasurer (a superadmin), who is told to send it on. Older ones are
+    settled peer-to-peer. The money itself moves outside the app. Same
+    ranking as event_leaderboard's own tiebreak chain."""
     if not event.get("payouts_enabled", True):
         return
 
@@ -209,11 +208,23 @@ def _announce_payout_pool(db: SupabaseClient, event_id: str, event: dict) -> Non
             "order": "points.desc,fights_correct_winner.desc,perfect_card.desc,earliest_prediction_at.asc",
         },
     )
-    if len(rows) < 2:
+    prepaid = bool(event.get("prepaid"))
+    if len(rows) < (1 if prepaid else 2):
         return
 
     winner = rows[0]
-    pot = (len(rows) - 1) * STARTOVNE_CZK
+    if prepaid:
+        # everyone who paid is in the pot, the winner included
+        stakes = len(
+            db.select(
+                "event_payouts",
+                {"event_id": f"eq.{event_id}", "paid": "eq.true", "select": "user_id"},
+            )
+        )
+    else:
+        stakes = len(rows) - 1
+    stake = event["startovne_czk"]
+    pot = stakes * stake
     winner_name = winner.get("nickname") or "Bez přezdívky"
     db.insert(
         "event_comments",
@@ -224,12 +235,32 @@ def _announce_payout_pool(db: SupabaseClient, event_id: str, event: dict) -> Non
                 "is_system": True,
                 "body": (
                     f"💰 {label}: startovné vyhrál/a {winner_name} a bere {pot} Kč "
-                    f"({len(rows) - 1}× {STARTOVNE_CZK} Kč). Podrobnosti a QR platba na stránce galavečera."
+                    f"({stakes}× {stake} Kč). "
+                    + (
+                        "Pokladník výhru pošle na účet."
+                        if prepaid
+                        else "Podrobnosti a QR platba na stránce galavečera."
+                    )
                 ),
             }
         ],
     )
     print(f"Startovné: vyhrál/a {winner_name}, pool {pot} Kč. Oznámeno v kecárně.")
+
+    if prepaid:
+        treasurers = db.select("profiles", {"is_superadmin": "eq.true", "select": "id"})
+        title = f"💰 {label}: pošli výhru"
+        body = f"Vyhrál/a {winner_name}, v banku je {pot} Kč. QR platba čeká v adminu."
+        for treasurer in treasurers:
+            send_to_user(db, treasurer["id"], title, body, f"/admin/events/{event_id}#startovne")
+        log_push(
+            db,
+            kind="payout_due",
+            title=title,
+            body=body,
+            recipients=len(treasurers),
+            event_id=event_id,
+        )
 
     # The one moment this actually blocks someone from getting paid -
     # nudge the winner directly instead of relying on them noticing the
@@ -243,7 +274,7 @@ def _announce_payout_pool(db: SupabaseClient, event_id: str, event: dict) -> Non
             db,
             winner["user_id"],
             f"💰 {label}: vyhrál/a jsi startovné!",
-            f"Bereš {pot} Kč. Nastav si v profilu číslo účtu, ať ti kamarádi mají kam poslat výhru.",
+            f"Bereš {pot} Kč. Nastav si v profilu číslo účtu, ať ti má kam přijít výhra.",
             "/profile",
         )
         log_push(
@@ -308,7 +339,7 @@ def import_results(event_id: str) -> None:
         "events",
         {
             "id": f"eq.{event_id}",
-            "select": "id,number,name,status,oktagon_event_id,actual_fotn_fight_id,payouts_enabled",
+            "select": "id,number,name,status,oktagon_event_id,actual_fotn_fight_id,payouts_enabled,prepaid,startovne_czk",
         },
     )
     if not events:

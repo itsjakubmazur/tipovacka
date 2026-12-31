@@ -212,3 +212,52 @@ def test_fotn_reminder_gives_up_after_the_cap(monkeypatch):
     cron.send_fotn_reminders(db, now)
 
     assert sent == []
+
+
+def _prepaid_event(**overrides):
+    return {"id": "evt-1", "number": 101, "name": "OKTAGON 101", "prepaid": True, "payout_sent_to": None, "startovne_czk": 70} | overrides
+
+
+def test_prepaid_winner_hears_once_the_treasurer_has_sent_the_pot(monkeypatch):
+    now = datetime(2027, 1, 17, 12, 0, tzinfo=timezone.utc)
+    sent = []
+    monkeypatch.setattr(cron, "send_to_user", lambda db, uid, title, body, url: sent.append((uid, body)))
+    monkeypatch.setattr(cron, "log_push", lambda *a, **k: None)
+
+    waiting = FakeDB({"events": [_prepaid_event()], "event_payouts": [{"user_id": "bob", "paid": True}]})
+    cron.send_payout_settled_notifications(waiting, now)
+    assert sent == [] and waiting.updates == []
+
+    done = FakeDB({"events": [_prepaid_event(payout_sent_to="alice")]})
+    cron.send_payout_settled_notifications(done, now)
+    assert sent == [("alice", "Pokladník ti poslal celý bank, mrkni na účet!")]
+    assert done.updates[0][1] == {"payout_all_paid_notified_at": now.isoformat()}
+
+
+def test_prepaid_pot_counts_every_stake_and_goes_to_the_treasurer(monkeypatch):
+    import import_results
+
+    class DB(FakeDB):
+        inserted = []
+
+        def insert(self, table, rows):
+            self.inserted.extend(rows)
+
+    db = DB(
+        {
+            "event_leaderboard": [{"user_id": "alice", "nickname": "Alice"}, {"user_id": "bob", "nickname": "Bob"}],
+            # three paid, one of them never tipped
+            "event_payouts": [{"user_id": u} for u in ("alice", "bob", "cyril")],
+            "profiles": [{"id": "boss"}],
+            "profile_bank_accounts": [{"bank_account": "x"}],
+        }
+    )
+    sent = []
+    monkeypatch.setattr(import_results, "send_to_user", lambda db, uid, title, body, url: sent.append((uid, body, url)))
+    monkeypatch.setattr(import_results, "log_push", lambda *a, **k: None)
+
+    import_results._announce_payout_pool(db, "evt-1", _prepaid_event(payouts_enabled=True))
+
+    assert "bere 210 Kč (3× 70 Kč)" in db.inserted[0]["body"]
+    assert [s[0] for s in sent] == ["boss"]
+    assert "210 Kč" in sent[0][1] and sent[0][2] == "/admin/events/evt-1#startovne"

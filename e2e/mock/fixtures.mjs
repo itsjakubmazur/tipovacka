@@ -21,7 +21,9 @@ const FIGHTERS = [
 ];
 const METHODS = ["KO/TKO", "SUBMISSION", "DECISION"];
 
-/** state: "draft" | "open" | "live" | "done" - where the coming gala stands */
+/** state: "draft" | "open" | "unpaid" | "revoked" | "live" | "done" - where the coming gala
+ * stands. It is paid for in advance and everyone has paid, except the tester in "unpaid" (not
+ * yet) and "revoked" (the treasurer did not find it). The older galas are settled afterwards. */
 export function createDb(state = "open") {
   const now = Date.now();
   let seed = 7;
@@ -31,7 +33,8 @@ export function createDb(state = "open") {
     id: uuid("a", i + 1),
     nickname,
     is_admin: i === 0,
-    is_superadmin: i === 0,
+    // an ordinary tipper where the point is paying: the treasurer pays nobody
+    is_superadmin: i === 0 && state !== "unpaid" && state !== "revoked",
     notify_fight_results: true,
     notify_reminders: true,
     notify_card_updates: true,
@@ -85,7 +88,7 @@ export function createDb(state = "open") {
   // before", so the first champion exists and the next gala opens season two.
   const seasonEnd = Date.UTC(2026, 11, 28, 18);
   const seasonTwo = Date.UTC(2027, 0, 16, 18);
-  const openAt = Math.max(now, seasonTwo) + { draft: 14, open: 5, live: 0, done: 0 }[state] * DAY;
+  const openAt = Math.max(now, seasonTwo) + { draft: 14, open: 5, unpaid: 5, revoked: 5, live: 0, done: 0 }[state] * DAY;
   const lockAt = { live: now - 3_600_000, done: now - 6 * 3_600_000 }[state] ?? openAt;
 
   function addGala(number, date, status, tippers, lock = date) {
@@ -103,6 +106,11 @@ export function createDb(state = "open") {
       image_url: faces?.covers["101"] ?? null,
       actual_fotn_fight_id: null,
       payouts_enabled: true,
+      prepaid: number > 100,
+      // the older galas were cheaper
+      startovne_czk: number > 100 ? 70 : 50,
+      payout_sent_to: null,
+      payout_sent_at: null,
       is_archive: false,
       watch_party_enabled: false,
       watch_party_starts_at: null,
@@ -206,7 +214,7 @@ export function createDb(state = "open") {
   for (let i = 0; i < 5; i++) {
     addGala(96 + i, seasonEnd - (4 - i) * 30 * DAY, "completed", profiles.slice(0, 15 - (i % 3)));
   }
-  const nextStatus = { draft: "draft", open: "upcoming", live: "locked", done: "completed" }[state];
+  const nextStatus = { draft: "draft", open: "upcoming", unpaid: "upcoming", revoked: "upcoming", live: "locked", done: "completed" }[state];
   // before the lock only the others have tipped, so the tests start clean
   addGala(101, openAt, nextStatus, state === "live" || state === "done" ? profiles : [], lockAt);
   addGala(102, openAt + 40 * DAY, "draft", []);
@@ -281,7 +289,12 @@ export function createDb(state = "open") {
     })),
     event_comments: chat(profiles, now),
     push_subscriptions: [0, 1, 1, 2].map((i, n) => ({ id: uuid("9", n), user_id: profiles[i].id, endpoint: `https://web.push.apple.com/${n}` })),
-    event_payouts: [], fight_stats, client_errors: [], cron_heartbeat: [], scraper_runs: [], push_log: [],
+    event_payouts: profiles.flatMap((p, i) => {
+      if (i === 0 && state === "unpaid") return [];
+      const revoked = i === 0 && state === "revoked";
+      return [{ event_id: OPEN_EVENT, user_id: p.id, paid: !revoked, paid_at: iso(now), revoked_at: revoked ? iso(now) : null }];
+    }),
+    fight_stats, client_errors: [], cron_heartbeat: [], scraper_runs: [], push_log: [],
     fight_poll_votes: [], event_comment_reactions: [], watch_party_rsvps: [], profile_bank_accounts: [],
     event_user_tip_counts: [],
   };

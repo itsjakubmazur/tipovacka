@@ -77,9 +77,8 @@ export function BankAccountForm({
     <form onSubmit={handleSubmit} className="mat-surface flex flex-col gap-3 rounded-xl border p-4">
       <div className="flex flex-col gap-1">
         <p className="text-xs text-neutral-600 dark:text-neutral-400">
-          Když vyhraješ startovné za galavečer, ostatní hráči uvidí QR platbu na tenhle účet — ale až
-          po vyhodnocení a jen ti, kdo ti mají poslat peníze. Nikde jinde se nezobrazuje a můžeš ho
-          nechat prázdný.
+          Když vyhraješ galavečer, pošle ti sem pokladník celý bank. Účet uvidí až po vyhodnocení a jen
+          on. U starších galavečerů, kde se platilo až potom, ho vidí i ti, kdo ti mají poslat peníze.
         </p>
       </div>
       <div className="flex max-w-sm flex-col gap-1.5">

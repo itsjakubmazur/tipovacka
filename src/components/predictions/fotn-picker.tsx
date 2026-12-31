@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { ChevronDown, Trophy } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Reveal } from "@/components/ui/reveal";
+import { goToStartovne } from "@/lib/startovne";
 import { persistFotnTip } from "@/lib/persist-tip";
 import { queuedTip, TIP_QUEUE_EVENT } from "@/lib/tip-queue";
 
@@ -16,6 +17,7 @@ export function FotnPicker({
   initialFightId,
   initialPoints,
   locked,
+  gated = false,
   actualFight,
 }: {
   eventId: string;
@@ -24,12 +26,14 @@ export function FotnPicker({
   initialFightId: string | null;
   initialPoints: number | null;
   locked: boolean;
+  /** startovné is not paid yet */
+  gated?: boolean;
   actualFight?: { fighterAName: string; fighterBName: string } | null;
 }) {
   // Open by default exactly when there's still something to do: it's the last
   // thing on the card, and a collapsed one-line row at the bottom of eleven
   // fight cards is the easiest thing in the app to scroll past.
-  const [open, setOpen] = useState(!locked && !initialFightId);
+  const [open, setOpen] = useState(!locked && !gated && !initialFightId);
   const [pickedId, setPickedId] = useState<string | null>(initialFightId);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -49,6 +53,7 @@ export function FotnPicker({
 
   async function pick(fightId: string) {
     if (locked || !fightId) return;
+    if (gated) return goToStartovne();
     setPickedId(fightId);
     setSaving(true);
     setError(null);
@@ -75,7 +80,7 @@ export function FotnPicker({
         "rounded-xl border px-4",
         // an outstanding action looks like one - same accent treatment the
         // startovné card uses when it needs something from you
-        !locked && !pickedId
+        !locked && !gated && !pickedId
           ? "mat-accent-soft"
           : "mat-surface border"
       )}
