@@ -34,6 +34,8 @@ export function PinnedPoll({
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const bodyId = useId();
+  // short answers share a row: half the height, the same type size
+  const sideBySide = poll.options.every((option) => option.length <= 16);
 
   async function run(action: Promise<boolean>) {
     setBusy(true);
@@ -72,7 +74,12 @@ export function PinnedPoll({
 
       {/* gives way before the messages and the line below them do */}
       <div id={bodyId} className={cn(open ? "flex min-h-0 flex-col" : "hidden", "max-lg:group-has-[[data-composer]:focus]/thread:hidden")}>
-        <div className="flex max-h-[34dvh] min-h-0 flex-col gap-1.5 overflow-y-auto overscroll-contain px-4 pb-3">
+        <div
+          className={cn(
+            "grid max-h-[34dvh] min-h-0 gap-1.5 overflow-y-auto overscroll-contain px-4 pb-3",
+            sideBySide && "grid-cols-2"
+          )}
+        >
           {poll.options.map((option, i) => {
             const count = votes.filter((v) => v.option_index === i).length;
             const chosen = mine === i;
@@ -85,7 +92,7 @@ export function PinnedPoll({
                 aria-label={`${option}, ${count} ${pluralCz(count, "hlas", "hlasy", "hlasů")}`}
                 onClick={() => !chosen && run(onVote(i))}
                 className={cn(
-                  "cut relative flex min-h-11 shrink-0 items-center gap-2 overflow-hidden bg-raised px-3 py-2 text-left text-sm outline-none [--c:8px] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent",
+                  "cut relative flex min-h-11 items-center gap-2 overflow-hidden bg-raised px-3 py-1.5 text-left text-sm leading-tight outline-none [--c:8px] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent",
                   chosen ? "font-semibold" : "font-medium"
                 )}
               >
