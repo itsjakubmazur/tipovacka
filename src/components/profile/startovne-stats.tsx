@@ -1,7 +1,7 @@
 import { Wallet } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { Section } from "@/components/ui/section-heading";
-import { STARTOVNE_CZK } from "@/lib/startovne";
+import { isPrepaid } from "@/lib/startovne";
 
 type BoardRow = {
   event_id: string;
@@ -28,7 +28,7 @@ function rankRows(rows: BoardRow[]): BoardRow[] {
 }
 
 /** How this user has fared in the startovné pool across every completed,
- * payouts-enabled gala. Money moves peer-to-peer outside the app, so the
+ * payouts-enabled gala, paid in advance or settled afterwards. Money moves outside the app, so the
  * balance reflects what was *actually* settled (event_payouts.paid), not
  * a theoretical pot - and separately flags what's still owed either way,
  * so the number never overstates money that never changed hands. */
@@ -37,7 +37,7 @@ export async function StartovneStats({ userId }: { userId: string }) {
 
   const { data: events } = await supabase
     .from("events")
-    .select("id")
+    .select("id, payouts_enabled, prepaid, startovne_czk, payout_sent_to")
     .eq("is_archive", false)
     .eq("status", "completed")
     .eq("payouts_enabled", true);
@@ -75,8 +75,24 @@ export async function StartovneStats({ userId }: { userId: string }) {
   let paidOut = 0;
   let youOwe = 0;
 
-  for (const eventId of eventIds) {
+  for (const event of events) {
+    const eventId = event.id;
+    const stake = event.startovne_czk;
     const rows = rankRows(rowsByEvent.get(eventId) ?? []);
+    if (isPrepaid(event)) {
+      const payments = paidByEvent.get(eventId);
+      if (!payments?.get(userId)) continue;
+      paidOut += stake;
+      if (rows[0]?.user_id !== userId) {
+        losses += 1;
+        continue;
+      }
+      wins += 1;
+      const pot = [...payments.values()].filter(Boolean).length * stake;
+      if (event.payout_sent_to === userId) collected += pot;
+      else owedToYou += pot;
+      continue;
+    }
     if (rows.length < 2) continue;
     const paidMap = paidByEvent.get(eventId) ?? new Map<string, boolean>();
     const [winner, ...others] = rows;
@@ -84,13 +100,13 @@ export async function StartovneStats({ userId }: { userId: string }) {
     if (winner.user_id === userId) {
       wins += 1;
       for (const o of others) {
-        if (paidMap.get(o.user_id)) collected += STARTOVNE_CZK;
-        else owedToYou += STARTOVNE_CZK;
+        if (paidMap.get(o.user_id)) collected += stake;
+        else owedToYou += stake;
       }
     } else if (others.some((o) => o.user_id === userId)) {
       losses += 1;
-      if (paidMap.get(userId)) paidOut += STARTOVNE_CZK;
-      else youOwe += STARTOVNE_CZK;
+      if (paidMap.get(userId)) paidOut += stake;
+      else youOwe += stake;
     }
   }
 
@@ -131,7 +147,7 @@ export async function StartovneStats({ userId }: { userId: string }) {
         </p>
       )}
       <p className="text-xs text-neutral-600 dark:text-neutral-400">
-        Počítá se jen to, co si mezi sebou označíte jako zaplacené.
+        Počítá se jen to, co je v appce odkliknuté jako zaplacené.
       </p>
     </div>
     </Section>

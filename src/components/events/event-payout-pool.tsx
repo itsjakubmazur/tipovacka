@@ -4,20 +4,22 @@ import { createClient } from "@/lib/supabase/server";
 import { PayoutStatus } from "@/components/events/payout-status";
 import { QrPayment } from "@/components/events/qr-payment";
 import { czAccountToIban } from "@/lib/cz-payment";
-import { PAYOUT_CARD_ID, STARTOVNE_CZK } from "@/lib/startovne";
+import { PAYOUT_CARD_ID } from "@/lib/startovne";
 
-/** Startovné settlement card: winner-takes-all pool at 50 Kč per
+/** Startovné settlement card: winner-takes-all pool at one stake per
  * tipping participant, settled peer-to-peer (bank transfer, outside
  * the app) - shown once the gala is fully graded. Only renders with
  * at least two participants (nothing to settle otherwise). */
 export async function EventPayoutPool({
   eventId,
   eventLabel,
+  stake,
   currentUserId,
   isSuperadmin,
 }: {
   eventId: string;
   eventLabel: string;
+  stake: number;
   currentUserId: string;
   isSuperadmin: boolean;
 }) {
@@ -40,7 +42,7 @@ export async function EventPayoutPool({
   if (!rows || rows.length < 2) return null;
 
   const [winner, ...others] = rows;
-  const pot = others.length * STARTOVNE_CZK;
+  const pot = others.length * stake;
   const winnerName = winner.nickname ?? "Bez přezdívky";
 
   const paidByUser = new Map((payoutRows ?? []).map((r) => [r.user_id, r.paid]));
@@ -80,7 +82,7 @@ export async function EventPayoutPool({
           Vyhrál/a <strong>{winnerName}</strong> a bere <strong>{pot} Kč</strong>
           <span className="text-neutral-600 dark:text-neutral-400">
             {" "}
-            · {STARTOVNE_CZK} Kč od {others.length} {others.length === 1 ? "tipéra" : "tipérů"}
+            · {stake} Kč od {others.length} {others.length === 1 ? "tipéra" : "tipérů"}
           </span>
         </p>
       </div>
@@ -94,7 +96,7 @@ export async function EventPayoutPool({
           !isWinner && bankAccount && iban ? (
             <QrPayment
               account={bankAccount}
-              amountCzk={STARTOVNE_CZK}
+              amountCzk={stake}
               message={eventLabel}
               size={112}
             />
@@ -104,7 +106,7 @@ export async function EventPayoutPool({
           isWinner ? (
             bankAccount ? (
               <>
-                Ostatní ti pošlou {STARTOVNE_CZK} Kč na{" "}
+                Ostatní ti pošlou {stake} Kč na{" "}
                 <span className="font-mono">{bankAccount}</span>.
               </>
             ) : (

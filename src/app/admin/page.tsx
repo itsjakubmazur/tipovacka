@@ -7,6 +7,7 @@ import { AddEventForm } from "@/components/admin/add-event-form";
 import { PromoteUserButton } from "@/components/admin/promote-user-button";
 import { BroadcastPushForm } from "@/components/admin/broadcast-push-form";
 import { InviteCodeCard } from "@/components/admin/invite-code-card";
+import { StartovneSettingsCard } from "@/components/admin/startovne-settings-card";
 import { ViewModeToggle } from "@/components/admin/view-mode-toggle";
 import { VIEW_MODE_COOKIE } from "@/lib/view-mode";
 import { Section } from "@/components/ui/section-heading";
@@ -111,6 +112,8 @@ export default async function AdminPage() {
         <aside className="contents lg:col-start-2 lg:row-start-1 lg:block">
           <div className="flex flex-col gap-6 lg:sticky lg:top-20">
             {isSuperadmin && <ViewModeToggle initialMode={viewMode} />}
+
+            {isSuperadmin && <StartovneSettingsCard />}
 
             {isSuperadmin && <InviteCodeCard />}
 

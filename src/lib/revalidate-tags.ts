@@ -8,7 +8,8 @@ export function extraTagsForTable(table: string, tag: string): string[] {
   if (table === "events" || table === "fights") {
     extra.push("events-list", "leaderboard-global");
   }
-  if (table === "predictions" || table === "bold_picks" || table === "bonus_predictions") {
+  // an unpaid startovné takes the tipper off the board, so payouts count too
+  if (["predictions", "bold_picks", "bonus_predictions", "event_payouts"].includes(table)) {
     extra.push(tag.replace(/^event-/, "leaderboard-event-"), "leaderboard-global", "hall-of-fame");
   }
   return extra;

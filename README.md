@@ -3,8 +3,8 @@
 Uzavřená tipovačka na galavečery OKTAGON MMA pro jednu partu kamarádů.
 Next.js (App Router) + Supabase (auth, Postgres, Realtime, RLS) + Python scraper.
 
-Úspěch = parta se baví fight night společně v appce a soutěží o body (a o 50 Kč
-startovné mezi sebou, mimo appku).
+Úspěch = parta se baví fight night společně v appce a soutěží o body (a o
+startovné, peníze jdou mimo appku).
 
 ## Stack
 
@@ -53,5 +53,11 @@ Body počítá SQL (`calculate_points`, views `event_leaderboard` /
 `season_leaderboard`). Klient nesmí zapisovat sloupec `points`. Recalc RPC
 jsou jen pro admina / service_role.
 
+Startovné se platí předem (`events.prepaid`): hráč pošle startovné na účet pokladníka
+(superadmin; částka i účet se nastavují v adminu, `events.startovne_czk` drží částku galavečera) a odklikne to v `event_payouts`. Bez toho
+databáze tip neuloží ani nezapočítá (`startovne_ok()` v RLS a v `event_leaderboard`).
+Pokladník může platbu zrušit a po galavečeru pošle bank vítězi, obojí v adminu u galavečera.
+Galavečery s `prepaid = false` se vyrovnávají po staru, každý s vítězem.
+
 Čísla účtů žijí v `profile_bank_accounts` (own-row RLS). Účet vítěze pro QR
-jde přes RPC `event_winner_bank_account`.
+jde přes RPC `event_winner_bank_account`; u startovného předem ho dostane jen pokladník.

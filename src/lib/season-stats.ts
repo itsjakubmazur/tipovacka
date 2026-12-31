@@ -1,6 +1,6 @@
 import type { createClient } from "@/lib/supabase/server";
 import type { Method } from "@/lib/types";
-import { STARTOVNE_CZK } from "@/lib/startovne";
+import { isPrepaid } from "@/lib/startovne";
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
 
@@ -125,7 +125,7 @@ export async function loadSeasonStats(
 ): Promise<SeasonStats> {
   const { data: seasonEventRows } = await supabase
     .from("events")
-    .select("id, number, name, subtitle, event_date, image_url, status, lock_at, payouts_enabled")
+    .select("id, number, name, subtitle, event_date, image_url, status, lock_at, payouts_enabled, prepaid, startovne_czk")
     // A season is what the group played, not what OKTAGON held.
     .eq("is_archive", false)
     .neq("status", "draft")
@@ -144,6 +144,8 @@ export async function loadSeasonStats(
   const eventById = new Map(events.map((e) => [e.id, e]));
   const lockAtById = new Map(inSeason.map((e) => [e.id, e.lock_at as string | null]));
   const payoutsById = new Map(inSeason.map((e) => [e.id, Boolean(e.payouts_enabled)]));
+  const stakeById = new Map(inSeason.map((e) => [e.id, e.startovne_czk as number]));
+  const prepaidIds = new Set(inSeason.filter(isPrepaid).map((e) => e.id));
   const eventIds = inSeason.map((e) => e.id);
   const eventFilter = eventIds.length ? eventIds : [NO_MATCH];
 
@@ -154,6 +156,7 @@ export async function loadSeasonStats(
     { data: seasonRows },
     { data: myBonus },
     { data: myComments },
+    { data: payments },
   ] = await Promise.all([
     supabase
       .from("event_leaderboard")
@@ -193,7 +196,14 @@ export async function loadSeasonStats(
       // by date, not by gala: most of the kecárna happens between them
       .gte("created_at", `${season}-01-01T00:00:00Z`)
       .lt("created_at", `${season + 1}-01-01T00:00:00Z`),
+    prepaidIds.size > 0
+      ? supabase.from("event_payouts").select("event_id").eq("paid", true).in("event_id", [...prepaidIds])
+      : Promise.resolve({ data: null }),
   ]);
+
+  // paid in advance, the pot is everyone who paid, tipped or not
+  const paidIn = new Map<string, number>();
+  for (const p of payments ?? []) paidIn.set(p.event_id, (paidIn.get(p.event_id) ?? 0) + 1);
 
   const myRowByEvent = new Map((myRows ?? []).map((r) => [r.event_id, r]));
 
@@ -233,7 +243,10 @@ export async function loadSeasonStats(
     if (iWon) eventWins += 1;
     if (payoutsById.get(event.id)) {
       playedForMoney = true;
-      balance += iWon ? (ranked.length - 1) * STARTOVNE_CZK : -STARTOVNE_CZK;
+      const stake = stakeById.get(event.id) ?? 0;
+      const takesPot = iWon || (prepaidIds.has(event.id) && myIndex === 0);
+      const stakes = prepaidIds.has(event.id) ? paidIn.get(event.id) ?? ranked.length : ranked.length;
+      balance += takesPot ? (stakes - 1) * stake : -stake;
     }
 
     for (let i = 0; i < ranked.length; i += 1) {

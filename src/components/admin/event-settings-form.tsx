@@ -210,7 +210,7 @@ export function EventSettingsForm({
           checked={payoutsEnabled}
           onChange={(e) => setPayoutsEnabled(e.target.checked)}
         />
-        Startovné (50 Kč, vítěz bere vše) - vypni pro testovací/nepeněžní večer
+        Startovné (vítěz bere vše) - vypni pro testovací/nepeněžní večer
       </label>
       <label className="flex items-center gap-2 text-sm">
         <input

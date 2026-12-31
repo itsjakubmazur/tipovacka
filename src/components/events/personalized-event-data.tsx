@@ -7,6 +7,8 @@ import { JumpToUntipped } from "@/components/predictions/jump-to-untipped";
 import { EventStatusTimeline } from "@/components/events/event-status-timeline";
 import { EventComments } from "@/components/events/event-comments";
 import { EventPayoutPool } from "@/components/events/event-payout-pool";
+import { PrepaidPool } from "@/components/events/prepaid-pool";
+import { StartovneGate, StartovneJump } from "@/components/events/startovne-gate";
 import { FightNightLive } from "@/components/events/fight-night-live";
 import { WhoHasntTipped } from "@/components/events/who-hasnt-tipped";
 import { WatchParty } from "@/components/events/watch-party";
@@ -19,6 +21,7 @@ import { FastTipOverlay } from "@/components/predictions/fast-tip-overlay";
 import { TipActionBar } from "@/components/predictions/tip-action-bar";
 import { BoldPickIntro } from "@/components/predictions/bold-pick-intro";
 import { Confetti } from "@/components/confetti";
+import { isPrepaid, paymentMessage } from "@/lib/startovne";
 import { cn } from "@/lib/utils";
 import { CARD_SEGMENT_LABELS } from "@/lib/card-segments";
 import type { Fight, Prediction } from "@/lib/types";
@@ -55,6 +58,7 @@ export async function PersonalizedEventData({
   fullCards: boolean;
 }) {
   const supabase = await createClient();
+  const prepaid = isPrepaid(event) && !event.is_archive;
 
   const [
     { data: profile },
@@ -65,6 +69,8 @@ export async function PersonalizedEventData({
     { data: everyBold },
     belt,
     duel,
+    { data: payments },
+    { data: startovneAccount },
   ] = await Promise.all([
     supabase.from("profiles").select("is_admin, is_superadmin, nickname").eq("id", userId).single(),
     supabase
@@ -93,6 +99,10 @@ export async function PersonalizedEventData({
       : Promise.resolve({ data: null }),
     getBelt(),
     event.is_archive ? null : getMyDuel(eventId, userId),
+    prepaid
+      ? supabase.from("event_payouts").select("user_id, paid, revoked_at").eq("event_id", eventId)
+      : Promise.resolve({ data: null }),
+    prepaid && !locked ? supabase.rpc("startovne_account") : Promise.resolve({ data: null }),
   ]);
 
   const isAdmin = profile?.is_admin ?? false;
@@ -100,6 +110,14 @@ export async function PersonalizedEventData({
   // draft visibility - a superadmin testing what everyone else sees
   // shouldn't still get the payout checklist's admin powers.
   const isSuperadmin = (profile?.is_superadmin ?? false) && viewModeCookie === "admin";
+
+  const myPayment = payments?.find((p) => p.user_id === userId);
+  const paidCount = payments?.filter((p) => p.paid).length ?? 0;
+  const revoked = Boolean(myPayment?.revoked_at) && !myPayment?.paid;
+  const unpaid = prepaid && !myPayment?.paid;
+  /** the card can be read, but not tipped until startovné is in */
+  const gated = unpaid && !locked;
+  const eventLabel = event.number ? `OKTAGON ${event.number}` : event.name;
 
   const boldFightId = boldPick?.fight_id ?? null;
   const scoredSoFar = myLeaderboardRow?.points ?? 0;
@@ -251,7 +269,7 @@ export async function PersonalizedEventData({
                 currentUserId={userId}
                 eventId={eventId}
                 actions={
-                  !locked && tippableFightsAsc.length > 0 ? (
+                  !locked && !gated && tippableFightsAsc.length > 0 ? (
                     <TipActionBar
                       tippableFightIds={tippableFightIds}
                       initialUntipped={untippedFightIds}
@@ -277,12 +295,28 @@ export async function PersonalizedEventData({
                     {event.payouts_enabled && (
                       <span className="flex items-center gap-1.5">
                         <Wallet className="size-3.5 shrink-0" />
-                        Startovné 50 Kč · vítěz bere vše · QR po turnaji
+                        {!prepaid
+                          ? `Startovné ${event.startovne_czk} Kč · vítěz bere vše · QR po turnaji`
+                          : unpaid
+                            ? `V banku je zatím ${paidCount * event.startovne_czk} Kč`
+                            : `Startovné máš zaplacené · v banku ${paidCount * event.startovne_czk} Kč`}
                       </span>
                     )}
                     {!locked && <WhoHasntTipped eventId={eventId} />}
                   </>
                 }
+              />
+            )}
+            {(gated || (revoked && locked)) && (
+              <StartovneGate
+                eventId={eventId}
+                userId={userId}
+                account={(startovneAccount as string | null) ?? null}
+                message={paymentMessage(eventLabel, profile?.nickname ?? "")}
+                stake={event.startovne_czk}
+                revoked={revoked}
+                locked={locked}
+                isTreasurer={profile?.is_superadmin ?? false}
               />
             )}
             {duel && <MyDuel eventId={eventId} duel={duel} rivalTips={rivalTips} />}
@@ -300,7 +334,7 @@ export async function PersonalizedEventData({
               />
             )}
 
-            {!locked && countableFights.length > 0 && <BoldPickIntro />}
+            {!locked && !gated && countableFights.length > 0 && <BoldPickIntro />}
 
             {locked && event.status !== "completed" && (
               <FightNightLive
@@ -320,12 +354,23 @@ export async function PersonalizedEventData({
               <TipsReveal eventId={eventId} fights={revealed} afterRival={rivalTips.length > 0} />
             )}
 
-            {event.status === "completed" && event.payouts_enabled && (
+            {event.status === "completed" && event.payouts_enabled && !prepaid && (
               <EventPayoutPool
                 eventId={eventId}
-                eventLabel={event.number ? `OKTAGON ${event.number}` : event.name}
+                eventLabel={eventLabel}
+                stake={event.startovne_czk}
                 currentUserId={userId}
                 isSuperadmin={isSuperadmin}
+              />
+            )}
+
+            {event.status === "completed" && prepaid && finalStandings[0] && !(revoked && locked) && (
+              <PrepaidPool
+                winner={finalStandings[0]}
+                pot={paidCount * event.startovne_czk}
+                sentTo={event.payout_sent_to}
+                currentUserId={userId}
+                adminHref={profile?.is_superadmin ? `/admin/events/${eventId}#startovne` : undefined}
               />
             )}
 
@@ -396,6 +441,7 @@ export async function PersonalizedEventData({
                       initialPrediction={predictionByFight.get(fight.id) ?? null}
                       initialIsBold={boldFightId === fight.id}
                       locked={locked}
+                      gated={gated}
                       consensus={total > 0 ? { fighterANames, fighterBNames } : undefined}
                       history={cardExtras.historyByFighter}
                       previousMeeting={cardExtras.previousMeetingByFight[fight.id]}
@@ -424,6 +470,7 @@ export async function PersonalizedEventData({
               initialFightId={bonusPrediction?.predicted_fotn_fight_id ?? null}
               initialPoints={bonusPrediction?.points ?? null}
               locked={locked}
+              gated={gated}
               actualFight={
                 actualFotnFight
                   ? { fighterAName: actualFotnFight.fighter_a.name, fighterBName: actualFotnFight.fighter_b.name }
@@ -457,7 +504,8 @@ export async function PersonalizedEventData({
         </div>
       </div>
 
-      {!locked && <JumpToUntipped fightIds={tippableFightIds} initialUntipped={untippedFightIds} />}
+      {gated && <StartovneJump label={revoked ? "Vyřešit startovné" : "Zaplatit startovné"} />}
+      {!locked && !gated && <JumpToUntipped fightIds={tippableFightIds} initialUntipped={untippedFightIds} />}
     </>
   );
 }

@@ -111,6 +111,7 @@ export function NotificationChecklist({
   lockAt,
   status,
   payoutsEnabled,
+  prepaid,
   hypeNotifiedAt,
   cardNotifiedAt,
   reminderSentAt,
@@ -126,6 +127,7 @@ export function NotificationChecklist({
   lockAt: string | null;
   status: string;
   payoutsEnabled: boolean;
+  prepaid: boolean;
   hypeNotifiedAt: string | null;
   cardNotifiedAt: string | null;
   reminderSentAt: string | null;
@@ -223,7 +225,7 @@ export function NotificationChecklist({
     {
       key: "results-done",
       label: "Výsledky jsou hotové",
-      detail: "Všem · když se galavečer uzavře (u startovného i s QR platbou)",
+      detail: "Všem · když se galavečer uzavře",
       sentAt: last("results_done"),
       // galas graded before the push log existed have no row - fall back to the
       // same condition the cron uses so they don't look like a missed send
@@ -266,10 +268,22 @@ export function NotificationChecklist({
       notApplicable: payoutsEnabled ? undefined : "Galavečer je bez startovného",
       note: payoutsEnabled && !last("payout_win") ? "Neodesláno (vítěz měl účet vyplněný)" : undefined,
     },
+    ...(prepaid && payoutsEnabled
+      ? [
+          {
+            key: "payout-due",
+            label: "Pošli výhru",
+            detail: "Jen pokladníkovi · při uzavření galavečera, odkaz na QR platbu",
+            sentAt: last("payout_due"),
+          },
+        ]
+      : []),
     {
       key: "payout-settled",
       label: "Startovné vyplaceno",
-      detail: "Jen vítězi · jakmile se všichni odškrtnou jako zaplacení",
+      detail: prepaid
+        ? "Jen vítězi · jakmile pokladník odklikne odeslání výhry"
+        : "Jen vítězi · jakmile se všichni odškrtnou jako zaplacení",
       sentAt: payoutAllPaidNotifiedAt ?? last("payout_settled"),
       notApplicable: payoutsEnabled ? undefined : "Galavečer je bez startovného",
     },

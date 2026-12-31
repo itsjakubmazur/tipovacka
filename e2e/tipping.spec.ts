@@ -77,7 +77,7 @@ test("a graded gala leads with the main event, the rest are lines with your tip"
 });
 
 test("the kecárna bubble keeps off the payment QR", async ({ page, context, request }) => {
-  const event = await signIn(context, request, "done");
+  const event = await signIn(context, request, "unpaid");
   await page.setViewportSize({ width: 390, height: 844 });
   await open(page, `/events/${event}`);
   const qr = page.getByRole("img", { name: "QR platba" });
