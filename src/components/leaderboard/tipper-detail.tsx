@@ -1,18 +1,7 @@
 import Link from "next/link";
 import { BackLink } from "@/components/ui/back-link";
 import { notFound, redirect } from "next/navigation";
-import {
-  CalendarCheck,
-  Crosshair,
-  Crown,
-  Dices,
-  Flame,
-  Ghost,
-  Rocket,
-  Swords,
-  Target,
-  Trophy,
-} from "lucide-react";
+import { Flame, Target, Trophy } from "lucide-react";
 import { getPlayedSeason } from "@/lib/data/leaderboard";
 import { createClient } from "@/lib/supabase/server";
 import { BeltMark } from "@/components/belt/belt-art";
@@ -21,6 +10,7 @@ import { TipBreakdownCard } from "@/components/predictions/tip-breakdown-card";
 import { ShareResultCard } from "@/components/leaderboard/share-result-button";
 import { cn } from "@/lib/utils";
 import { METHOD_LABELS } from "@/lib/method-labels";
+import { BadgeIcon } from "@/components/profile/badge-icon";
 import { loadSeasonStats, seasonBadges } from "@/lib/season-stats";
 import type { Fight, Prediction } from "@/lib/types";
 
@@ -275,23 +265,7 @@ export async function TipperDetail({
   } = stats;
   const nightByEvent = new Map(stats.nights.map((night) => [night.event.id, night]));
 
-  const badgeIconClass = "size-3.5 text-yellow-700 dark:text-accent";
-  const BADGE_ICONS: Record<string, React.ReactNode> = {
-    king: <Crown className={badgeIconClass} />,
-    perfect: <Trophy className={badgeIconClass} />,
-    streak: <Flame className={badgeIconClass} />,
-    sharp: <Target className={badgeIconClass} />,
-    sniper: <Crosshair className={badgeIconClass} />,
-    loyal: <CalendarCheck className={badgeIconClass} />,
-    brave: <Dices className={badgeIconClass} />,
-    "bold-underdog": <Rocket className={badgeIconClass} />,
-    "main-event": <Swords className={badgeIconClass} />,
-    solo: <Ghost className={badgeIconClass} />,
-  };
-  const badges = seasonBadges(stats).map((badge) => ({
-    label: badge.label,
-    icon: BADGE_ICONS[badge.key] ?? null,
-  }));
+  const badges = seasonBadges(stats);
 
 
   return (
@@ -311,13 +285,13 @@ export async function TipperDetail({
 
       {badges.length > 0 && (
         <div className="flex flex-wrap gap-2">
-          {badges.map((badge) => (
+          {badges.map(({ key, label }) => (
             <span
-              key={badge.label}
+              key={key}
               className="flex items-center gap-1.5 rounded-full mat-accent-soft border px-3 py-1 text-xs font-medium"
             >
-              {badge.icon}
-              {badge.label}
+              <BadgeIcon badge={key} className="size-3.5 text-yellow-700 dark:text-accent" />
+              {label}
             </span>
           ))}
         </div>

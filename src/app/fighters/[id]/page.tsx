@@ -2,9 +2,11 @@ import { notFound, redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
 import { getFighterProfile } from "@/lib/data/fighter-profile";
+import { fighterGauges } from "@/lib/fighter-gauges";
 import { oktagonRecord } from "@/lib/fighter-history";
 import { BackLink } from "@/components/ui/back-link";
 import { FighterIdentity } from "@/components/fighters/fighter-identity";
+import { FighterGauges } from "@/components/fighters/fighter-gauges";
 import { FighterHistoryList } from "@/components/fighters/fighter-history-list";
 import { CareerStatsPanel } from "@/components/fighters/career-stats";
 import { SectionHeading } from "@/components/ui/section-heading";
@@ -33,13 +35,18 @@ export default async function FighterPage({ params }: { params: Promise<{ id: st
 
   const { fighter, history, career } = profile;
   const record = oktagonRecord(history);
+  const gauges = fighterGauges(history, career);
   const debut = history.length > 0 ? history[history.length - 1] : null;
 
   return (
     <div className="flex flex-col gap-4 px-4 py-8">
       <BackLink href="/fighters">Najít bojovníka</BackLink>
 
-      <FighterIdentity fighter={fighter} history={history} record={record} size="lg" />
+      <FighterIdentity fighter={fighter} history={history} record={record} />
+
+      {gauges.some((gauge) => gauge.value !== null) && (
+        <FighterGauges gauges={gauges} className="sm:grid-cols-2" />
+      )}
 
       {fighter.bio && (
         <p className="text-sm leading-relaxed text-neutral-600 dark:text-neutral-400">

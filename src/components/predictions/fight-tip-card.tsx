@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { FightMatchup } from "@/components/predictions/fight-matchup";
 import { cn } from "@/lib/utils";
@@ -12,13 +12,15 @@ import { pointsLabel } from "@/lib/score-breakdown";
 import { X, ChevronDown, CloudOff, Star, HelpCircle, Check, TriangleAlert } from "lucide-react";
 import { persistTip } from "@/lib/persist-tip";
 import { dequeueTip, queuedTip, TIP_QUEUE_EVENT } from "@/lib/tip-queue";
-import { FighterSheet } from "@/components/fighters/fighter-sheet";
-import { TaleOfTape } from "@/components/fights/tale-of-tape";
-import { FightPreview } from "@/components/fights/fight-preview";
+import { FightDetail } from "@/components/fights/fight-detail";
+import { clickPoint, type Point } from "@/components/octagon-overlay";
 import { FightStatsPanel, hasAnyStats } from "@/components/fights/fight-stats-panel";
 import { describeHistoryResult } from "@/lib/fighter-history";
 import type { FighterCardSummary, PreviousMeeting } from "@/lib/data/card-extras";
-import type { Fight, Fighter, FightStats, Method, Prediction } from "@/lib/types";
+import type { Fight, FightStats, Method, Prediction } from "@/lib/types";
+
+const DETAIL_BUTTON =
+  "flex min-h-12 flex-1 items-center justify-center gap-1.5 text-sm font-semibold outline-none transition-colors hover:bg-raised focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-foreground";
 
 function Pill({
   active,
@@ -136,8 +138,10 @@ export function FightTipCard({
   );
   const [isBold, setIsBold] = useState(initialIsBold ?? false);
   const [boldHelpOpen, setBoldHelpOpen] = useState(false);
-  const [detail, setDetail] = useState<"tape" | "stats" | null>(null);
-  const [sheetFighter, setSheetFighter] = useState<Fighter | null>(null);
+  const [statsOpen, setStatsOpen] = useState(false);
+  // where the detail was opened from; it grows out of that spot
+  const [detailFrom, setDetailFrom] = useState<Point | null>(null);
+  const closeDetail = useCallback(() => setDetailFrom(null), []);
   const [saving, setSaving] = useState(false);
   const [flash, setFlash] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -499,45 +503,35 @@ export function FightTipCard({
 
       {/* everything we know, one tap away */}
       <div className="flex border-t border-line">
-        {[
-          { key: "tape" as const, label: "O zápase", show: !(fighterA.is_tba && fighterB.is_tba) },
-          { key: "stats" as const, label: "Statistiky", show: hasAnyStats(stats) },
-        ]
-          .filter((d) => d.show)
-          .map((d) => (
-            <button
-              key={d.key}
-              type="button"
-              aria-expanded={detail === d.key}
-              onClick={() => setDetail(detail === d.key ? null : d.key)}
+        {!(fighterA.is_tba && fighterB.is_tba) && (
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            onClick={(e) => setDetailFrom(clickPoint(e))}
+            className={DETAIL_BUTTON}
+          >
+            O zápase
+          </button>
+        )}
+        {hasAnyStats(stats) && (
+          <button
+            type="button"
+            aria-expanded={statsOpen}
+            onClick={() => setStatsOpen(!statsOpen)}
+            className={cn(DETAIL_BUTTON, statsOpen && "bg-raised")}
+          >
+            Statistiky
+            <ChevronDown
               className={cn(
-                "flex min-h-12 flex-1 items-center justify-center gap-1.5 text-sm font-semibold outline-none transition-colors hover:bg-raised focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-foreground",
-                detail === d.key && "bg-raised"
+                "size-4 transition-transform duration-300 ease-out motion-reduce:transition-none",
+                statsOpen && "rotate-180"
               )}
-            >
-              {d.label}
-              <ChevronDown
-                className={cn(
-                  "size-4 transition-transform duration-300 ease-out motion-reduce:transition-none",
-                  detail === d.key && "rotate-180"
-                )}
-              />
-            </button>
-          ))}
+            />
+          </button>
+        )}
       </div>
-      <Reveal open={detail === "tape"}>
-        <div className="flex flex-col gap-4 px-4 pb-4 pt-1">
-          <TaleOfTape fight={fight} history={history} onOpen={setSheetFighter} />
-          {previousMeetingHint && (
-            <p className="text-sm text-neutral-600 dark:text-neutral-300">
-              <strong className="text-foreground">Už se potkali.</strong> {previousMeetingHint}
-            </p>
-          )}
-          {fight.preview && <FightPreview fight={fight} />}
-        </div>
-      </Reveal>
       {hasAnyStats(stats) && (
-        <Reveal open={detail === "stats"}>
+        <Reveal open={statsOpen}>
           <FightStatsPanel fight={fight} stats={stats} />
         </Reveal>
       )}
@@ -574,8 +568,16 @@ export function FightTipCard({
         ) : null}
       </div>
 
-      {sheetFighter && (
-        <FighterSheet fighter={sheetFighter} onClose={() => setSheetFighter(null)} />
+      {detailFrom && (
+        <FightDetail
+          fight={fight}
+          history={history}
+          meeting={previousMeetingHint}
+          from={detailFrom}
+          pickedId={winnerId}
+          onPick={effectiveLocked ? undefined : selectWinner}
+          onClose={closeDetail}
+        />
       )}
     </div>
   );

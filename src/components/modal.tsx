@@ -1,9 +1,10 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useRef } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
+import { useDialog } from "@/lib/use-dialog";
 
 export function Modal({
   children,
@@ -23,56 +24,7 @@ export function Modal({
     else router.back();
   }, [onClose, router]);
 
-  useEffect(() => {
-    // Remember what had focus so we can hand it back when the dialog closes -
-    // otherwise keyboard users get dumped at the top of the page.
-    const previouslyFocused = document.activeElement as HTMLElement | null;
-
-    const focusables = () =>
-      Array.from(
-        panelRef.current?.querySelectorAll<HTMLElement>(
-          'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
-        ) ?? []
-      );
-
-    function onKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") {
-        onDismiss();
-        return;
-      }
-      if (e.key !== "Tab") return;
-      // Keep Tab focus inside the dialog.
-      const items = focusables();
-      if (items.length === 0) {
-        e.preventDefault();
-        panelRef.current?.focus();
-        return;
-      }
-      const first = items[0];
-      const last = items[items.length - 1];
-      const active = document.activeElement;
-      if (e.shiftKey && (active === first || !panelRef.current?.contains(active))) {
-        e.preventDefault();
-        last.focus();
-      } else if (!e.shiftKey && active === last) {
-        e.preventDefault();
-        first.focus();
-      }
-    }
-
-    document.addEventListener("keydown", onKeyDown);
-    document.body.style.overflow = "hidden";
-
-    // Move focus into the panel on open.
-    const initial = focusables()[0] ?? panelRef.current;
-    initial?.focus();
-
-    return () => {
-      document.removeEventListener("keydown", onKeyDown);
-      document.body.style.overflow = "";
-      previouslyFocused?.focus?.();
-    };
-  }, [onDismiss]);
+  useDialog(panelRef, onDismiss);
 
   // Only ever opened by a tap, so there is nothing to render on the server.
   if (typeof document === "undefined") return null;
