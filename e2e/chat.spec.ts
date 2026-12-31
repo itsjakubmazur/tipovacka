@@ -83,3 +83,66 @@ test("the install card stays off the line you write into", async ({ page, contex
   await page.waitForTimeout(3_500);
   await expect(card).toHaveCount(0);
 });
+
+test("an admin pins a poll, votes, ends it and takes it down", async ({ page, context, request }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await signIn(context, request, "open");
+  await open(page, "/kecarna");
+  await page.getByRole("button", { name: "Vytvořit anketu" }).click();
+  const form = page.getByRole("dialog", { name: "Nová anketa" });
+  await form.getByLabel("Otázka").fill("Kde budeme koukat?");
+  await form.getByLabel("Možnost 1", { exact: true }).fill("U mě v garáži");
+  await form.getByRole("button", { name: "Připnout anketu" }).click();
+  await expect(form.getByRole("alert")).toHaveText("Vyplň aspoň dvě možnosti.");
+  await form.getByLabel("Možnost 2", { exact: true }).fill("V hospodě");
+  await form.getByRole("button", { name: "Přidat možnost" }).click();
+  await form.getByLabel("Možnost 3", { exact: true }).fill("V hale");
+  await form.getByRole("button", { name: "Připnout anketu" }).click();
+  await expect(form).toHaveCount(0);
+
+  const poll = page.getByRole("region", { name: "Připnutá anketa" });
+  await poll.getByRole("button", { name: "V hospodě, 0 hlasů" }).click();
+  await expect(poll.getByRole("button", { name: "V hospodě, 1 hlas" })).toHaveAttribute("aria-pressed", "true");
+  await poll.getByRole("button", { name: "V hale, 0 hlasů" }).click();
+  await expect(poll.getByRole("button", { name: "V hospodě, 0 hlasů" })).toBeVisible();
+
+  // a vote that does not get through is taken back and said
+  await request.post(`${MOCK}/__fail`, { data: { on: true } });
+  await poll.getByRole("button", { name: /^U mě v garáži/ }).click();
+  await expect(poll.getByRole("alert")).toBeVisible();
+  await expect(poll.getByRole("button", { name: "V hale, 1 hlas" })).toHaveAttribute("aria-pressed", "true");
+  await request.post(`${MOCK}/__fail`, { data: { on: false } });
+
+  // writing folds it to one line, it does not go away
+  await composer(page).fill("Hlasujte!");
+  await expect(poll.getByText("Kde budeme koukat?")).toBeVisible();
+  await expect(poll.getByRole("button", { name: "V hale, 1 hlas" })).toBeHidden();
+  await composer(page).press("Enter");
+  await expect(thread(page).getByText("Hlasujte!")).toBeVisible();
+  await composer(page).blur();
+
+  // somebody who has voted opens the kecárna to a single line
+  await page.reload();
+  await expect(poll.getByText("Tvůj hlas: V hale · 1 hlas")).toBeVisible();
+  await expect(poll.getByRole("button", { name: "V hale, 1 hlas" })).toBeHidden();
+  await poll.getByRole("button", { name: /Kde budeme koukat/ }).click();
+  await poll.getByRole("button", { name: "Ukončit hlasování" }).click();
+  await expect(poll.getByRole("button", { name: "V hospodě, 0 hlasů" })).toBeDisabled();
+  await poll.getByRole("button", { name: "Odepnout" }).click();
+  await expect(poll).toHaveCount(0);
+});
+
+test("a long poll on a small phone leaves the line you write into on screen", async ({ page, context, request }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await signIn(context, request, "open");
+  await request.post(`${MOCK}/rest/v1/rpc/create_chat_poll`, {
+    data: { p_question: "Kdy vyrazíme na OKTAGON do Prahy?", p_options: Array.from({ length: 10 }, (_, i) => `Možnost ${i + 1}`) },
+  });
+  await open(page, "/kecarna");
+  const poll = page.getByRole("region", { name: "Připnutá anketa" });
+  await poll.getByRole("button", { name: /^Možnost 10,/ }).click();
+  await expect(poll.getByRole("button", { name: "Možnost 10, 1 hlas" })).toBeVisible();
+  // a real click: it fails if the bottom bar covers the field
+  await composer(page).click({ timeout: 3_000 });
+  await expect(composer(page)).toBeFocused();
+});

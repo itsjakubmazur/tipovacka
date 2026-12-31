@@ -709,7 +709,7 @@ def send_comment_notifications(db: SupabaseClient, now: datetime) -> None:
         {
             "notified_at": "is.null",
             "or": "(is_system.eq.false,topic_key.not.is.null)",
-            "select": "id,user_id,body,gif_url,reply_to,mentions,created_at",
+            "select": "id,user_id,body,gif_url,reply_to,mentions,topic_key,created_at",
             "order": "created_at.asc",
         },
     )
@@ -766,6 +766,12 @@ def _comment_push(
 
     def is_mention(comment: dict) -> bool:
         return user_id in (comment.get("mentions") or [])
+
+    # a new poll wants everyone's answer, so it beats whatever was said around it
+    polls = [c for c in missed if (c.get("topic_key") or "").startswith("poll:")]
+    if polls:
+        question = polls[-1]["body"].removeprefix("Nová anketa: ")
+        return "📊 V kecárně je nová anketa, koukni na to", question
 
     # what is meant for this person goes first, else the latest message
     personal = [c for c in missed if is_reply(c) or is_mention(c)]

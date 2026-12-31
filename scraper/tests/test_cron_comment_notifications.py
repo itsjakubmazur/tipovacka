@@ -102,3 +102,10 @@ def test_nothing_new_is_a_noop(monkeypatch):
     db = FakeDB([])
     sent, logged = _run(monkeypatch, db)
     assert (sent, logged, db.updates) == ({}, [], [])
+
+
+def test_a_new_poll_has_its_own_push_and_is_not_buried(monkeypatch):
+    poll = _message("c1", None, "Nová anketa: Kde budeme koukat?", topic_key="poll:1")
+    sent, _ = _run(monkeypatch, FakeDB([poll, _message("c2", "alice", "@Bob hlasuj", mentions=["bob"])]))
+    assert set(sent) == {"alice", "bob", "cyril"}
+    assert set(sent.values()) == {("📊 V kecárně je nová anketa, koukni na to", "Kde budeme koukat?")}

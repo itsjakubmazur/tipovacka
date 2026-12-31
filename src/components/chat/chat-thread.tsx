@@ -1,12 +1,15 @@
 "use client";
 
-import { Fragment, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { Film, Reply, Send, SmilePlus, Trash2, X } from "lucide-react";
+import { ChartBarBig, Film, Reply, Send, SmilePlus, Trash2, X } from "lucide-react";
 import { BeltMark } from "@/components/belt/belt-art";
 import { ChatComposer } from "@/components/chat/chat-composer";
+import { PinnedPoll } from "@/components/chat/pinned-poll";
+import { PollForm } from "@/components/chat/poll-form";
+import { useChatPoll } from "@/components/chat/use-chat-poll";
 import { useChat, type ChatData } from "@/components/chat/use-chat";
 import { EmojiGlyph } from "@/components/events/emoji-glyph";
 import { GifPicker, gifsEnabled } from "@/components/events/gif-picker";
@@ -45,12 +48,17 @@ export function ChatThread({
 }) {
   const chat = useChat(userId, initial);
   const { messages, members, queued } = chat;
+  const pinned = useChatPoll(userId);
+  const [pollFormOpen, setPollFormOpen] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
   const [replyTo, setReplyTo] = useState<ChatMessage | null>(null);
   const [pickerFor, setPickerFor] = useState<ChatMessage | null>(null);
   const [gifOpen, setGifOpen] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  // stable: the dialog hands focus around whenever this changes
+  const closePollForm = useCallback(() => setPollFormOpen(false), []);
 
   // on screen means read
   const newest = messages?.[0]?.createdAt;
@@ -73,7 +81,19 @@ export function ChatThread({
   }
 
   return (
-    <div className={cn("flex min-h-0 flex-1 flex-col", className)}>
+    <div className={cn("group/thread flex min-h-0 flex-1 flex-col", className)}>
+      {pinned.poll && (
+        <PinnedPoll
+          key={pinned.poll.id}
+          poll={pinned.poll}
+          userId={userId}
+          isAdmin={isAdmin}
+          onVote={pinned.vote}
+          onClose={pinned.close}
+          onReopen={pinned.reopen}
+          onUnpin={pinned.unpin}
+        />
+      )}
       <div
         ref={listRef}
         role="log"
@@ -182,14 +202,29 @@ export function ChatThread({
         members={members.filter((m) => m.id !== userId)}
         onSend={(body) => send(body, null)}
         before={
-          gifsEnabled && (
-            <button type="button" onClick={() => setGifOpen(true)} aria-label="Přidat GIF" className={iconButton}>
-              <Film className="size-5" />
-            </button>
-          )
+          <>
+            {gifsEnabled && (
+              <button type="button" onClick={() => setGifOpen(true)} aria-label="Přidat GIF" className={iconButton}>
+                <Film className="size-5" />
+              </button>
+            )}
+            {isAdmin && (
+              <button type="button" onClick={() => setPollFormOpen(true)} aria-label="Vytvořit anketu" className={iconButton}>
+                <ChartBarBig className="size-5" />
+              </button>
+            )}
+          </>
         }
         sendIcon={<Send className="size-5" />}
       />
+
+      {pollFormOpen && (
+        <PollForm
+          replaces={pinned.poll !== null}
+          onCreate={pinned.create}
+          onClose={closePollForm}
+        />
+      )}
 
       {/* To <body>: on desktop the thread lives in a sticky rail, and a dialog
           inside that would paint under the neighbouring column. */}

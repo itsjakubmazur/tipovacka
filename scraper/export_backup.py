@@ -13,8 +13,8 @@ import pathlib
 
 from supabase_client import SupabaseClient
 
-# table -> stable ordering key for pagination (group_members has a
-# composite primary key, no surrogate id)
+# table -> stable ordering key for pagination (group_members and
+# chat_poll_votes have a composite primary key, no surrogate id)
 TABLES = {
     "profiles": "id.asc",
     "events": "id.asc",
@@ -25,6 +25,8 @@ TABLES = {
     "groups": "id.asc",
     "group_members": "group_id.asc,user_id.asc",
     "event_comments": "id.asc",
+    "chat_polls": "id.asc",
+    "chat_poll_votes": "poll_id.asc,user_id.asc",
 }
 
 PAGE_SIZE = 1000

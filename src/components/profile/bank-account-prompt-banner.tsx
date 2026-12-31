@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { Wallet, X } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
@@ -13,6 +14,7 @@ const DISMISSED_KEY = "bank-account-prompt-dismissed";
  * actually matters (you just won a pool with no account), the scraper
  * sends a direct push instead of relying on this banner. */
 export function BankAccountPromptBanner() {
+  const pathname = usePathname();
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
@@ -47,7 +49,9 @@ export function BankAccountPromptBanner() {
     setVisible(false);
   }
 
-  if (!visible) return null;
+  // the kecárna fills the screen exactly; a strip above it would push the line
+  // you write into under the bottom bar
+  if (!visible || pathname === "/kecarna") return null;
 
   return (
     <div className="flex items-center justify-between gap-2 bg-raised pl-4 text-sm font-medium">
