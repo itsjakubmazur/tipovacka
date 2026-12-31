@@ -11,10 +11,10 @@ import { FightNightLive } from "@/components/events/fight-night-live";
 import { WhoHasntTipped } from "@/components/events/who-hasnt-tipped";
 import { WatchParty } from "@/components/events/watch-party";
 import { TipsReveal } from "@/components/events/tips-reveal";
-import { MyDuel } from "@/components/duels/my-duel";
+import { loadRivalTips, MyDuel } from "@/components/duels/my-duel";
 import { CardViewProvider, CardViewToggle } from "@/components/predictions/card-view";
 import { FightSlot } from "@/components/predictions/fight-slot";
-import { getBelt } from "@/lib/data/rivalry";
+import { getBelt, getMyDuel } from "@/lib/data/rivalry";
 import { FastTipOverlay } from "@/components/predictions/fast-tip-overlay";
 import { TipActionBar } from "@/components/predictions/tip-action-bar";
 import { BoldPickIntro } from "@/components/predictions/bold-pick-intro";
@@ -64,6 +64,7 @@ export async function PersonalizedEventData({
     { data: predictions },
     { data: everyBold },
     belt,
+    duel,
   ] = await Promise.all([
     supabase.from("profiles").select("is_admin, is_superadmin, nickname").eq("id", userId).single(),
     supabase
@@ -91,6 +92,7 @@ export async function PersonalizedEventData({
       ? supabase.from("bold_picks").select("fight_id, profiles(nickname)").eq("event_id", eventId)
       : Promise.resolve({ data: null }),
     getBelt(),
+    event.is_archive ? null : getMyDuel(eventId, userId),
   ]);
 
   const isAdmin = profile?.is_admin ?? false;
@@ -115,6 +117,12 @@ export async function PersonalizedEventData({
   const predictionByFight = new Map<string, Prediction>(
     (predictions ?? []).map((p) => [p.fight_id, p as unknown as Prediction])
   );
+
+  // while the gala runs; afterwards the answer is in the points
+  const rivalTips =
+    duel?.b && locked && event.status !== "completed"
+      ? await loadRivalTips(eventId, duel.b, fights, predictionByFight)
+      : [];
 
   const fotnOptions = fights
     .filter((fight) => fight.status !== "cancelled")
@@ -277,7 +285,7 @@ export async function PersonalizedEventData({
                 }
               />
             )}
-            {!event.is_archive && <MyDuel eventId={eventId} userId={userId} />}
+            {duel && <MyDuel eventId={eventId} duel={duel} rivalTips={rivalTips} />}
             {/* Hned pod odpočtem, protože <aside> je na mobilu `contents` -
                 celý tenhle sloupec je tam nad fight cardou, takže je
                 sledovačka první věc pod časomírou a ne až kdesi dole. */}
@@ -309,7 +317,7 @@ export async function PersonalizedEventData({
             {/* Only while the gala is running: once it's graded the answer is
                 in the points and this is just a long list in the way. */}
             {locked && event.status !== "completed" && revealed.length > 0 && (
-              <TipsReveal eventId={eventId} fights={revealed} />
+              <TipsReveal eventId={eventId} fights={revealed} afterRival={rivalTips.length > 0} />
             )}
 
             {event.status === "completed" && event.payouts_enabled && (

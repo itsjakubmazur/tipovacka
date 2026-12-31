@@ -518,52 +518,143 @@ export async function loadSeasonStats(
 
 export type Badge = { key: string; label: string };
 
+/** A badge as it stands for one tipper: earned, or how far off it is. */
+export type BadgeProgress = {
+  key: string;
+  name: string;
+  earned: boolean;
+  /** the badge as worn, with its count - only when earned */
+  label: string;
+  /** what is still missing, in one short sentence - only when not earned */
+  missing: string;
+  /** 0-1 of the way there, 1 when earned */
+  progress: number;
+};
+
+type BadgeRule = {
+  key: string;
+  name: string;
+  earned: (s: SeasonStats) => boolean;
+  label: (s: SeasonStats) => string;
+  missing: (s: SeasonStats) => string;
+  progress: (s: SeasonStats) => number;
+};
+
+const times = (name: string, count: number) => (count > 1 ? `${name} ×${count}` : name);
+const percent = (share: number) => `${Math.round(share * 100)} %`;
+
+const BADGE_RULES: BadgeRule[] = [
+  {
+    key: "king",
+    name: "Král večera",
+    earned: (s) => s.eventWins > 0,
+    label: (s) => times("Král večera", s.eventWins),
+    missing: () => "Vyhraj galavečer.",
+    progress: () => 0,
+  },
+  {
+    key: "perfect",
+    name: "Perfektní karta",
+    earned: (s) => s.perfectCards > 0,
+    label: (s) => times("Perfektní karta", s.perfectCards),
+    missing: () => "Tref vítěze všech zápasů na jedné kartě.",
+    progress: () => 0,
+  },
+  {
+    key: "streak",
+    name: "Na vlně",
+    earned: (s) => s.streak >= 3,
+    label: (s) => `Na vlně (${s.streak} v řadě)`,
+    missing: (s) => `Tref 3 zápasy v řadě, teď máš ${s.streak}.`,
+    progress: (s) => s.streak / 3,
+  },
+  {
+    key: "sharp",
+    name: "Ostrostřelec",
+    earned: (s) => s.totalGraded >= 5 && s.accuracy >= 70,
+    label: () => "Ostrostřelec",
+    missing: (s) =>
+      s.totalGraded < 5
+        ? `Úspěšnost 70 % z aspoň 5 tipů, zatím jich máš ${s.totalGraded}.`
+        : `Úspěšnost 70 %, teď máš ${s.accuracy} %.`,
+    progress: (s) => Math.min(s.totalGraded / 5, s.accuracy / 70),
+  },
+  {
+    key: "sniper",
+    name: "Sniper",
+    earned: (s) => s.exactHits >= 3,
+    label: (s) => `Sniper (přesný tip ×${s.exactHits})`,
+    missing: (s) => `Tref 3 zápasy úplně přesně, zatím ${s.exactHits}.`,
+    progress: (s) => s.exactHits / 3,
+  },
+  {
+    key: "loyal",
+    name: "Věrný fanda",
+    earned: (s) => s.events.length >= 3 && s.nights.length === s.events.length,
+    label: () => "Věrný fanda",
+    missing: (s) => {
+      const skipped = s.events.length - s.nights.length;
+      return skipped > 0
+        ? `Tipni každý galavečer sezóny. Chybí ti ${skipped} z ${s.events.length}.`
+        : `Tipni aspoň 3 galavečery a žádný nevynech, zatím ${s.nights.length}.`;
+    },
+    progress: (s) => s.nights.length / Math.max(3, s.events.length),
+  },
+  {
+    key: "brave",
+    name: "Odvážlivec",
+    earned: (s) => s.oddsClassified >= 5 && s.underdogShare >= 0.3,
+    label: () => "Odvážlivec",
+    missing: (s) =>
+      s.oddsClassified < 5
+        ? `Aspoň 30 % tipů na outsidery, počítá se od 5 tipů a máš ${s.oddsClassified}.`
+        : `Aspoň 30 % tipů na outsidery, teď máš ${percent(s.underdogShare)}.`,
+    progress: (s) => Math.min(s.oddsClassified / 5, s.underdogShare / 0.3),
+  },
+  {
+    key: "bold-underdog",
+    name: "Odvážlivec večera",
+    earned: (s) => s.boldUnderdogHits > 0,
+    label: (s) => times("Odvážlivec večera", s.boldUnderdogHits),
+    missing: () => "Dej jistotku na outsidera a tref ho.",
+    progress: () => 0,
+  },
+  {
+    key: "main-event",
+    name: "Pán hlavního zápasu",
+    earned: (s) => s.mainEventStreak >= 3,
+    label: (s) => `Pán hlavního zápasu (${s.mainEventStreak} v řadě)`,
+    missing: (s) => `Tref 3 hlavní zápasy po sobě, zatím nejvíc ${s.mainEventStreak}.`,
+    progress: (s) => s.mainEventStreak / 3,
+  },
+  {
+    key: "solo",
+    name: "Solitér",
+    earned: (s) => s.soloHits >= 3,
+    label: (s) => `Solitér (proti davu ×${s.soloHits})`,
+    missing: (s) => `Tref 3 zápasy, které s tebou tipla nejvýš třetina party, zatím ${s.soloHits}.`,
+    progress: (s) => s.soloHits / 3,
+  },
+];
+
+/** Every badge there is, in a fixed order, and where this tipper stands. */
+export function badgeShelf(stats: SeasonStats): BadgeProgress[] {
+  return BADGE_RULES.map((rule) => {
+    const earned = rule.earned(stats);
+    return {
+      key: rule.key,
+      name: rule.name,
+      earned,
+      label: earned ? rule.label(stats) : rule.name,
+      missing: earned ? "" : rule.missing(stats),
+      progress: earned ? 1 : Math.max(0, Math.min(1, rule.progress(stats))),
+    };
+  });
+}
+
 /** The season's badges, derived from the stats above - shared by the tipper
  * detail page and Wrapped so nobody earns a badge on one screen and not the
  * other. */
 export function seasonBadges(stats: SeasonStats): Badge[] {
-  const badges: Badge[] = [];
-  if (stats.eventWins > 0) {
-    badges.push({
-      key: "king",
-      label: stats.eventWins > 1 ? `Král večera ×${stats.eventWins}` : "Král večera",
-    });
-  }
-  if (stats.perfectCards > 0) {
-    badges.push({
-      key: "perfect",
-      label: stats.perfectCards > 1 ? `Perfektní karta ×${stats.perfectCards}` : "Perfektní karta",
-    });
-  }
-  if (stats.streak >= 3) {
-    badges.push({ key: "streak", label: `Na vlně (${stats.streak} v řadě)` });
-  }
-  if (stats.totalGraded >= 5 && stats.accuracy >= 70) {
-    badges.push({ key: "sharp", label: "Ostrostřelec" });
-  }
-  if (stats.exactHits >= 3) {
-    badges.push({ key: "sniper", label: `Sniper (přesný tip ×${stats.exactHits})` });
-  }
-  if (stats.events.length >= 3 && stats.nights.length === stats.events.length) {
-    badges.push({ key: "loyal", label: "Věrný fanda" });
-  }
-  if (stats.oddsClassified >= 5 && stats.underdogShare >= 0.3) {
-    badges.push({ key: "brave", label: "Odvážlivec" });
-  }
-  if (stats.boldUnderdogHits > 0) {
-    badges.push({
-      key: "bold-underdog",
-      label:
-        stats.boldUnderdogHits > 1
-          ? `Odvážlivec večera ×${stats.boldUnderdogHits}`
-          : "Odvážlivec večera",
-    });
-  }
-  if (stats.mainEventStreak >= 3) {
-    badges.push({ key: "main-event", label: `Pán hlavního zápasu (${stats.mainEventStreak} v řadě)` });
-  }
-  if (stats.soloHits >= 3) {
-    badges.push({ key: "solo", label: `Solitér (proti davu ×${stats.soloHits})` });
-  }
-  return badges;
+  return badgeShelf(stats).filter((badge) => badge.earned).map(({ key, label }) => ({ key, label }));
 }

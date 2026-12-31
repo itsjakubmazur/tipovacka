@@ -12,6 +12,7 @@ import { NotificationPreferences } from "@/components/profile/notification-prefe
 import { ChangePasswordForm } from "@/components/profile/change-password-form";
 import { PushNotificationToggle } from "@/components/push/push-notification-toggle";
 import { TipperPathCard } from "@/components/profile/tipper-path-card";
+import { BadgeShelf } from "@/components/profile/badge-shelf";
 import { ProfileHero } from "@/components/profile/profile-hero";
 
 export default async function ProfilePage() {
@@ -48,7 +49,7 @@ export default async function ProfilePage() {
           <TipperPathCard userId={user.id} />
           <div className="grid gap-2">
             <Link href={`/leaderboard/u/${user.id}`} className={link}>
-              Moje statistiky a odznaky
+              Moje statistiky
               <ArrowRight className="size-4 text-neutral-600 dark:text-neutral-400" />
             </Link>
             <Link href="/groups" className={link}>
@@ -70,6 +71,10 @@ export default async function ProfilePage() {
           </Suspense>
         </div>
       </div>
+
+      <Suspense fallback={<div className="mat-surface h-96 animate-pulse rounded-xl border" />}>
+        <BadgeShelf userId={user.id} />
+      </Suspense>
 
       <section className="flex flex-col gap-4 border-t border-black/10 pt-8 dark:border-white/10">
         <div>

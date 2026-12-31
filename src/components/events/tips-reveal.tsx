@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { Reveal } from "@/components/ui/reveal";
+import { rivalTipsKey, RIVAL_TIPS_EVENT } from "@/lib/rival-tips";
 import { cn } from "@/lib/utils";
 
 export type RevealedFight = {
@@ -32,22 +33,37 @@ function Names({ people, right }: { people: RevealedFight["forA"]; right?: boole
 /** The lock moment: tips are secret until the deadline, and then the whole
  * party's turn over at once, fight by fight, main event last. Opens and plays
  * by itself the first time a phone sees it; afterwards it waits closed. */
-export function TipsReveal({ eventId, fights }: { eventId: string; fights: RevealedFight[] }) {
+export function TipsReveal({
+  eventId,
+  fights,
+  afterRival = false,
+}: {
+  eventId: string;
+  fights: RevealedFight[];
+  /** there is an opponent's card to rub off first - opening by itself before
+   * that would give it away */
+  afterRival?: boolean;
+}) {
   const [open, setOpen] = useState(false);
   const [playing, setPlaying] = useState(false);
 
   useEffect(() => {
     const key = `tips-revealed:${eventId}`;
-    try {
-      if (localStorage.getItem(key)) return;
-      localStorage.setItem(key, "1");
-    } catch {
-      return;
+    function play() {
+      try {
+        if (localStorage.getItem(key)) return;
+        if (afterRival && !localStorage.getItem(rivalTipsKey(eventId))) return;
+        localStorage.setItem(key, "1");
+      } catch {
+        return;
+      }
+      setPlaying(true);
+      setOpen(true);
     }
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- whether it was seen is only known in the browser
-    setPlaying(true);
-    setOpen(true);
-  }, [eventId]);
+    play();
+    window.addEventListener(RIVAL_TIPS_EVENT, play);
+    return () => window.removeEventListener(RIVAL_TIPS_EVENT, play);
+  }, [eventId, afterRival]);
 
   return (
     <section className="mat-surface rounded-xl border">

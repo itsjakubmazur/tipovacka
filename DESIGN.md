@@ -114,8 +114,36 @@ thing you can hold: the mark cast in the middle, light running over it once. Do 
 ## Fight card, front and back
 
 Front: label, faces, surnames, record, odds, method, round. Behind "O zápase":
-tale of the tape, form, earlier meetings, write-up, profiles. A finished fight
+the introduction, tale of the tape, form, earlier meetings, write-up. A finished fight
 is one row (winner's face, method, your points) that opens to the full card.
+
+## The entrance
+
+A fighter is introduced by `FighterStage`: his surname as wide as the box
+(`displayWidth` knows the font's letter widths, nothing is measured in the
+browser) and the cut-out in front of it, the head covering only the lower half
+of the letters. Used on his page and in `FightDetail`, where you swipe between
+the two men and the same bars move to the other one's numbers.
+
+Bars (`FighterGauges`) are shares of something that really happened, with the
+two numbers written out ("6 z 8"). No ratings out of a hundred. They are drawn
+in the text colour, never yellow; the grey notch is the opponent.
+
+`FightDetail` opens as the logo's octagon growing from the place you tapped and
+closes back into it (`OctagonOverlay`). Only full-screen dialogs do this.
+
+## Badges
+
+An octagon each. Earned is solid yellow with a black sign. Locked is a grey
+shape with a padlock, its edge drawn as far as you have got, and one sentence
+saying what is missing. The rules and the wording live in `BADGE_RULES`. The
+belt somebody else holds is shown as a grey shape too.
+
+## Rubbing off
+
+The duel opponent's tips sit under a cover you rub off with a finger, once per
+gala. There is always a button that shows them straight away, and up and down
+still scrolls the page. Nothing else hides behind this gesture.
 
 ## Motion
 

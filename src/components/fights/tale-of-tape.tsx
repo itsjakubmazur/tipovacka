@@ -2,8 +2,7 @@ import { ArrowDown, ArrowUp } from "lucide-react";
 import { FighterForm } from "@/components/fighters/fighter-form";
 import { formatWeighIn } from "@/components/fights/fight-preview";
 import { formatOktagonRecord } from "@/lib/fighter-history";
-import { splitName } from "@/lib/fighter-name";
-import { ageFromBirthDate, cn } from "@/lib/utils";
+import { ageFromBirthDate } from "@/lib/utils";
 import type { FighterCardSummary } from "@/lib/data/card-extras";
 import type { Fight, Fighter } from "@/lib/types";
 
@@ -11,16 +10,13 @@ type Row = { label: string; a: React.ReactNode; b: React.ReactNode };
 
 /** The tale of the tape as a tale of the tape: the two men's numbers facing
  * each other across the name of the thing measured, big enough to read from
- * the couch. Each surname opens that fighter's profile. */
+ * the couch. */
 export function TaleOfTape({
   fight,
   history,
-  onOpen,
 }: {
   fight: Fight;
   history?: Record<string, FighterCardSummary>;
-  /** opens the profile; without it the links are left out */
-  onOpen?: (fighter: Fighter) => void;
 }) {
   const { fighter_a: a, fighter_b: b } = fight;
   // once anyone has been on the scale the real weights replace the division's,
@@ -56,22 +52,6 @@ export function TaleOfTape({
 
   return (
     <div>
-      {onOpen && <div className="grid grid-cols-2 gap-3">
-        {[a, b].map((fighter, i) => (
-          <button
-            key={fighter.id}
-            type="button"
-            disabled={fighter.is_tba}
-            onClick={() => onOpen(fighter)}
-            className={cn(
-              "min-h-11 min-w-0 truncate text-sm font-semibold underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:no-underline",
-              i === 0 ? "text-left" : "text-right"
-            )}
-          >
-            {fighter.is_tba ? "Ještě neznámý" : `Profil: ${splitName(fighter.name).last}`}
-          </button>
-        ))}
-      </div>}
       <dl>
         {rows.map((r) => (
           <div key={r.label} className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 border-t border-line py-2">

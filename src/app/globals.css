@@ -1032,6 +1032,55 @@ body {
   }
 }
 
+/* The entrance: the name is wiped in along the slant, then the man steps in
+   front of it and the bars run out to their numbers. In a swipe between two
+   fighters the name lags behind its man (--slide is -1 to 1). */
+@keyframes stage-name-in {
+  from {
+    clip-path: polygon(-30% 0, -30% 0, -40% 100%, -40% 100%);
+  }
+  to {
+    clip-path: polygon(-30% 0, 130% 0, 120% 100%, -40% 100%);
+  }
+}
+@keyframes stage-figure-in {
+  from {
+    opacity: 0;
+    transform: translateY(40px);
+  }
+}
+@keyframes gauge-in {
+  from {
+    transform: scaleX(0);
+  }
+}
+.stage-name {
+  animation: stage-name-in 0.6s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  transform: translateX(calc(var(--slide, 0) * 45cqi));
+}
+.stage-figure {
+  animation: stage-figure-in 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.15s backwards;
+}
+.gauge-fill {
+  animation: gauge-in 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.3s backwards;
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.gauge-notch {
+  transition: left 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .stage-name,
+  .stage-figure,
+  .gauge-fill,
+  .gauge-notch {
+    animation: none;
+    transition: none;
+  }
+  .stage-name {
+    transform: none;
+  }
+}
+
 /* The active pill used to slide between tabs. It cannot any more - it is now
    the item's own background, which is what keeps it glued to the label - so
    the arrival gets its own moment instead: it lifts into place rather than
@@ -1144,6 +1193,15 @@ body {
   /* grows inwards: from its middle it stuck out of a phone and the page wobbled */
   transform-origin: right center;
   animation: points-pop 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.45s backwards;
+}
+
+/* The belt you do not have: only its shape, no gold. */
+.belt-locked {
+  filter: grayscale(1) brightness(0.55) contrast(0.6);
+  opacity: 0.55;
+}
+.belt-locked .belt-sheen {
+  display: none;
 }
 
 /* The belt. */

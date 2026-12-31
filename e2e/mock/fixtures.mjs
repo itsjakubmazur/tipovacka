@@ -248,6 +248,23 @@ export function createDb(state = "open") {
     }
   }
 
+  // what the tracking system logged; one gala has none, like the old ones
+  const fight_stats = fights.filter((f) => f.status === "completed" && f.event_id !== uuid("e", 96)).map((f) => {
+    const side = (key) => {
+      const hits = 20 + Math.floor(random() * 80);
+      const attempts = Math.floor(random() * 6);
+      return {
+        [`fighter_${key}_hits`]: hits,
+        [`fighter_${key}_significant_hits`]: Math.floor(hits * random()),
+        [`fighter_${key}_takedowns`]: Math.floor(attempts * random()),
+        [`fighter_${key}_takedown_attempts`]: attempts,
+        [`fighter_${key}_submission_attempts`]: Math.floor(random() * 3),
+        [`fighter_${key}_targets`]: { head: Math.floor(hits * 0.6), body: Math.floor(hits * 0.25), legs: Math.floor(hits * 0.15) },
+      };
+    };
+    return { fight_id: f.id, ...side("a"), ...side("b"), rounds: [] };
+  });
+
   return {
     profiles, fighters, events, fights, predictions, bold_picks, bonus_predictions, event_leaderboard,
     season_leaderboard: [...seasons.values()],
@@ -264,7 +281,7 @@ export function createDb(state = "open") {
     })),
     event_comments: chat(profiles, now),
     push_subscriptions: [0, 1, 1, 2].map((i, n) => ({ id: uuid("9", n), user_id: profiles[i].id, endpoint: `https://web.push.apple.com/${n}` })),
-    event_payouts: [], fight_stats: [], client_errors: [], cron_heartbeat: [], scraper_runs: [], push_log: [],
+    event_payouts: [], fight_stats, client_errors: [], cron_heartbeat: [], scraper_runs: [], push_log: [],
     fight_poll_votes: [], event_comment_reactions: [], watch_party_rsvps: [], profile_bank_accounts: [],
     event_user_tip_counts: [],
   };

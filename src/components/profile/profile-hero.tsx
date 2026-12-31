@@ -2,23 +2,20 @@ import { Belt3D } from "@/components/belt/belt-art";
 import { defensesLabel } from "@/components/belt/belt-card";
 import { getPlayedSeason, getSeasonLeaderboard } from "@/lib/data/leaderboard";
 import { getBelt, getDuelSeason } from "@/lib/data/rivalry";
-import { loadSeasonStats, seasonBadges } from "@/lib/season-stats";
-import { createClient } from "@/lib/supabase/server";
+import { getMySeasonStats } from "@/lib/data/my-season-stats";
 
-/** Who you are this season: name, place, points, duels, badges - and the
+/** Who you are this season: name, place, points, duels - and the
  * belt, if you are the one holding it. */
 export async function ProfileHero({ userId, nickname, isAdmin }: { userId: string; nickname: string; isAdmin: boolean }) {
-  const supabase = await createClient();
   const season = await getPlayedSeason();
   const [board, belt, duels, stats] = await Promise.all([
     getSeasonLeaderboard(season),
     getBelt().catch(() => null),
     getDuelSeason(season).catch(() => null),
-    loadSeasonStats(supabase, userId, season),
+    getMySeasonStats(userId, season),
   ]);
   const index = board.findIndex((row) => row.user_id === userId);
   const duel = duels?.table.find((row) => row.userId === userId);
-  const badges = seasonBadges(stats);
   const figures = [
     ...(index >= 0
       ? [
@@ -47,15 +44,6 @@ export async function ProfileHero({ userId, nickname, isAdmin }: { userId: strin
               </div>
             ))}
           </dl>
-        )}
-        {badges.length > 0 && (
-          <ul className="mt-4 flex flex-wrap gap-1.5">
-            {badges.map((badge) => (
-              <li key={badge.key} className="mat-pill rounded-full border px-3 py-1 text-xs font-medium">
-                {badge.label}
-              </li>
-            ))}
-          </ul>
         )}
       </div>
       {belt?.holderId === userId && (
