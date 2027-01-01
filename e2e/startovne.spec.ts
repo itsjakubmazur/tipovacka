@@ -15,8 +15,8 @@ test("nothing can be tipped before paying, one tap opens it", async ({ page, con
   await page.setViewportSize({ width: 390, height: 844 });
   await open(page, `/events/${event}`);
   await expect(page.getByRole("img", { name: "QR platba" })).toBeVisible();
-  await expect(page.getByText("OKTAGON 101 Tester")).toBeVisible();
-  await expect(page.getByText("70 Kč", { exact: true })).toBeVisible();
+  await expect(page.getByText("OKTAGON 101 Tester").filter({ visible: true })).toBeVisible();
+  await expect(page.getByText("70 Kč", { exact: true }).filter({ visible: true })).toBeVisible();
 
   // the card can be read, a tap on a fighter leads back to the payment
   const pick = firstFight(page).getByRole("button", { name: /^Tipnout/ }).first();

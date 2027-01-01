@@ -86,6 +86,7 @@ export function ChatThread({
         <PinnedPoll
           key={pinned.poll.id}
           poll={pinned.poll}
+          members={members}
           userId={userId}
           isAdmin={isAdmin}
           onVote={pinned.vote}

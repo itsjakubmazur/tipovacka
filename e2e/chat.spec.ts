@@ -106,6 +106,12 @@ test("an admin pins a poll, votes, ends it and takes it down", async ({ page, co
   await poll.getByRole("button", { name: "V hale, 0 hlasů" }).click();
   await expect(poll.getByRole("button", { name: "V hospodě, 0 hlasů" })).toBeVisible();
 
+  // everybody can look up who voted for what
+  await expect(poll.getByText("Tester", { exact: true })).toHaveCount(0);
+  await poll.getByRole("button", { name: "Kdo jak hlasoval" }).click();
+  await expect(poll.getByText("Tester", { exact: true })).toBeVisible();
+  await poll.getByRole("button", { name: "Skrýt jména" }).click();
+
   // a vote that does not get through is taken back and said
   await request.post(`${MOCK}/__fail`, { data: { on: true } });
   await poll.getByRole("button", { name: /^U mě v garáži/ }).click();
